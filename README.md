@@ -9,7 +9,8 @@ nobody remembers. FMOS gathers them in one place. It doesn't reinvent them: it
 runs the tools your computer already has, shows what they found, and keeps a
 log you can send to someone helping you.
 
-- **Windows first.** Some features also work on macOS and Ubuntu Linux.
+- **Windows first.** Some features also work on macOS and Debian-based Linux
+  (Debian, Ubuntu, Linux Mint, and similar).
 - **Safe by design.** FMOS explains anything that would change your computer
   before it runs, and never does it without asking.
 - **Free and open source** under the GPL-3.0 license.
@@ -263,7 +264,7 @@ and whether FMOS is running as Administrator. It only reads information.
 
   ```bash
   brew install fastfetch        # macOS
-  sudo apt install fastfetch    # Ubuntu
+  sudo apt install fastfetch    # Debian, Ubuntu, and other Debian-based Linux
   ```
 
 ### OS Repair > Windows checks (SFC and DISM)

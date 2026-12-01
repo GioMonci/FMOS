@@ -16,8 +16,8 @@ Most of these users are not technical. FMOS should help them fix common
 problems, or collect logs to send for help, without someone having to fix the
 PC in person.
 
-**Windows is the main target and is built first.** macOS and Ubuntu Linux get
-support later, for features that make sense there.
+**Windows is the main target and is built first.** macOS and Debian-based
+Linux get support later, for features that make sense there.
 
 **FMOS does not reinvent existing tools.** It runs tools that already exist
 (`sfc`, `DISM`, `winget`, Microsoft Defender, `fastfetch`, and so on), shows
@@ -134,8 +134,11 @@ replacement for them.
 ## Cross-Platform Rules
 
 * **Windows first.** Build and verify a feature on Windows before porting it.
-* "Linux" means **Ubuntu** (apt, systemd, NetworkManager). Do not assume other
-  distributions unless support for them is added on purpose.
+* "Linux" means **Debian-based** distributions: Debian, Ubuntu, Linux Mint,
+  Pop!_OS, and others that use apt and dpkg (check `ID` and `ID_LIKE` in
+  `/etc/os-release`). Do not assume other distributions unless support for
+  them is added on purpose. Do not assume Ubuntu-only tools
+  (`ubuntu-drivers`, snap) or NetworkManager exist on plain Debian.
 * Keep OS-specific code in files with Go OS suffixes: `_windows.go`,
   `_darwin.go`, `_linux.go`. Code shared by macOS and Linux goes in an
   `_other.go` file that starts with `//go:build !windows`. Shared code (the TUI,
@@ -281,7 +284,8 @@ Examples:
 When adding app installation features:
 
 * Use the official package manager for each OS: `winget` on Windows, Homebrew
-  on macOS, and `apt` on Ubuntu (`snap` only when that is the official route).
+  on macOS, and `apt` on Debian-based Linux (`snap` only on Ubuntu, and only when that
+  is the official route).
 * Never install random executables from unknown sources.
 * Show what will be installed, and the exact command, before installing.
 * Allow users to choose apps. Do not update everything by default.
@@ -565,7 +569,7 @@ On Windows, a running program cannot gain Administrator rights. When an action
 needs admin, FMOS offers "Restart FMOS as Administrator", which shows the normal
 UAC prompt once, but only when the user chooses it. Do not make FMOS always
 start as Administrator (no `requireAdministrator` manifest). See step 6 in
-`todo.md` for the reasons. On macOS and Ubuntu, run FMOS
+`todo.md` for the reasons. On macOS and Debian-based Linux, run FMOS
 as a normal user, and run individual root-only commands through `sudo` with the
 terminal handed over to the user.
 
@@ -706,10 +710,10 @@ files inside source folders.
 
 ## Platform Assumptions
 
-FMOS supports Windows first, then macOS and Ubuntu Linux.
+FMOS supports Windows first, then macOS and Debian-based Linux.
 
 * Do not assume a command works the same way on every OS.
-* Do not assume Linux distributions other than Ubuntu.
+* Do not assume Linux distributions that are not Debian-based.
 * Keep OS-specific behavior behind the `_windows.go`, `_darwin.go`,
   `_linux.go`, and `_other.go` file boundaries.
 

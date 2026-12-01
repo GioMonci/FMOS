@@ -10,7 +10,7 @@ shows their results clearly, logs what happened, and explains it in plain
 English. Fancier features can come later.
 
 **Windows first.** Every feature is built and verified on Windows before it is
-ported. macOS and Ubuntu come after that, for features that make sense there.
+ported. macOS and Debian-based Linux come after that, for features that make sense there.
 
 Work through the phases in order. Check off an item only when its behavior has
 been verified on a real machine or VM. Follow the rules in `AGENTS.md`.
@@ -24,7 +24,8 @@ been verified on a real machine or VM. Follow the rules in `AGENTS.md`.
 - **TUI:** Bubble Tea v2 and Lip Gloss v2 from Charm (`charm.land/...`).
 - **Layout:** system info panel on the left, menu on the right.
 - **Menu sections:** OS Repair, Tools, Network, Logs.
-- **Platforms:** Windows (main), then macOS and Ubuntu.
+- **Platforms:** Windows (main), then macOS and Debian-based Linux (Debian,
+  Ubuntu, Linux Mint, Pop!_OS, and others that use apt and dpkg).
 - **System info:** on Windows, one read-only PowerShell query of built-in
   Windows data, because fastfetch is usually not installed there. On macOS and
   Linux, `fastfetch --format json`, parsed into FMOS's own panel.
@@ -342,7 +343,7 @@ computers" message, and both Windows PCs got the Windows download.
   `/docs`. The site will be at `https://giomonci.github.io/FMOS/`.
 - Keep its steps in sync with the README install guide.
 
-### 11. [ ] Test the first release with friends
+### 11. [x] Test the first release with friends
 
 Updating itself already works on Windows (tested with v0.1.1 in step 8), so
 this step is mostly about whether someone else can get FMOS running from the
@@ -354,8 +355,12 @@ FMOS worked.
 
 **v0.1.2 published (2026-11-27)** with the step 12 checks. The files on
 GitHub match the local build's fingerprints, and an installed v0.1.1 on the
-test mini PC updated itself to 0.1.2 (checksum verified). **Left:** a
-friend's copy updating itself.
+test mini PC updated itself to 0.1.2 (checksum verified).
+
+**Second friend test passed (2026-12-01):** a friend ran the latest release
+on their own PC and it went well. The read-only checks from step 12 found
+real problems on that PC, but FMOS could only report them, not repair them.
+That makes steps 13 and 14 (the repairs) the most useful next work.
 
 - Have one or two people install FMOS from the website without help.
 - Publish a small new version and confirm that their copy updates itself.
@@ -408,6 +413,9 @@ order mark, and fed one byte at a time) gave the right lines and explanations.
 - Show and log the result. Never start a repair automatically.
 
 ### 13. [ ] DISM RestoreHealth
+
+Priority: the step 11 friend test found real problems that FMOS could only
+report. Steps 13 and 14 let FMOS fix them.
 
 - Explain it, confirm it, and say that it may need Windows Update or internet access.
 - Report success, failure, or unresolved results honestly.
@@ -503,12 +511,13 @@ The goal is to help answer "why am I lagging?"
   Resource Monitor's Network tab (`resmon`) and point the user to it.
 - Read-only. FMOS does not end processes in the first version.
 
-## Phase 6: macOS and Ubuntu
+## Phase 6: macOS and Debian-based Linux
 
 ### 24. [ ] Shared groundwork
 
 - System panel from fastfetch. Offer to install it with Homebrew or apt when it
-  is missing. Older Ubuntu LTS releases may need the official fastfetch PPA.
+  is missing. Older Debian and Ubuntu releases may not have fastfetch in apt
+  (older Ubuntu LTS releases can use the official fastfetch PPA).
 - Root-only commands run through `sudo` and hand the terminal over to the user
   (`tea.ExecProcess`). FMOS never asks for or stores passwords.
 
@@ -521,23 +530,66 @@ The goal is to help answer "why am I lagging?"
 - Network: `networkQuality` (built-in speed test), `nettop` (per-app network
   usage), and `arp -a`.
 
-### 26. [ ] Ubuntu equivalents
+### 26. [ ] Debian-based Linux equivalents
+
+Linux support is for Debian-based systems only: anything that uses apt and
+dpkg (Debian, Ubuntu, Linux Mint, Pop!_OS, and similar). Read
+`/etc/os-release` and check that `ID` or `ID_LIKE` includes `debian`. On any
+other distribution, say plainly that Linux actions are not available there
+yet, instead of running apt commands that do not exist.
 
 - OS Repair: `systemctl --failed`, `journalctl -p err -b`, and drive health
   through `smartctl` (all read-only). Package fixes such as
   `dpkg --configure -a` and `apt --fix-broken install` change the system and
   need confirmation.
-- Tools: apt installs and updates, `ubuntu-drivers list`, and `fwupdmgr get-updates`.
-- Network: `ip addr`, `nmcli`, `ip neigh`, `ss -tunp`, and `nethogs` (per-app
+- Tools: apt installs and updates, `fwupdmgr get-updates`, and
+  `ubuntu-drivers list` on Ubuntu and its derivatives only (it does not exist
+  on plain Debian).
+- Network: `ip addr`, `nmcli` (only when NetworkManager is installed; plain
+  Debian may not use it), `ip neigh`, `ss -tunp`, and `nethogs` (per-app
   bandwidth, needs sudo).
 - Never run `fsck` on a mounted filesystem.
 
+### 27. [ ] Debian-based Linux: update packages
+
+- "Update all packages": first `sudo apt update` (refresh the package lists),
+  then show what would change with `apt list --upgradable` (read-only), then
+  `sudo apt upgrade` only after the review screen and **Y**.
+- Hand the terminal over (`tea.ExecProcess`) so sudo can ask for the password
+  and apt can ask its own questions. FMOS never asks for or stores passwords.
+- Use `apt upgrade`, never `full-upgrade`, `dist-upgrade`, or `autoremove`,
+  which can remove packages. Explain that a restart may be needed when
+  `/var/run/reboot-required` exists afterwards.
+- Log the commands, exit codes, and the list of upgraded packages.
+
+### 28. [ ] Debian-based Linux: check packages for problems (read-only)
+
+Be honest: no tool can prove that a package is not malicious. FMOS can look
+for the warning signs that existing tools already check, and explain them.
+
+- Installed files that do not match their package (signs of tampering or
+  disk damage): `debsums -s` (read-only; offer to install `debsums` with apt
+  if it is missing, only after the user confirms).
+- Packages that did not come from the system's configured repositories, for
+  example ones installed from a downloaded `.deb` or a third-party source:
+  `apt list --installed` and `apt-cache policy`, then list the packages whose
+  only source is the local install. Explain that this is not proof of
+  malware, only something to look at.
+- Extra package sources the user may not know about: list the files in
+  `/etc/apt/sources.list` and `/etc/apt/sources.list.d/` (read-only).
+- Optional rootkit check with `rkhunter --check --sk` or `chkrootkit` (they
+  need sudo, and they are often wrong about harmless files). Install only
+  after the user confirms, and explain that a warning needs a closer look,
+  not panic.
+- Never remove or change a package from this check. If something looks wrong,
+  explain it and point to the log so the user can ask for help.
+
 ## Phase 7: Wider distribution
 
-### 27. [ ] More platforms and package managers
+### 29. [ ] More platforms and package managers
 
 - `fmos-macos` is already in releases (from step 8). Add `fmos-linux` once the
-  Ubuntu features exist, in both release scripts and the update checker.
+  Debian-based Linux features exist, in both release scripts and the update checker.
 - Publish to winget so people can run `winget install` and `winget upgrade`.
   This needs a manifest pull request to `microsoft/winget-pkgs` for each release.
 - Add a Homebrew tap for macOS.
@@ -546,7 +598,7 @@ The goal is to help answer "why am I lagging?"
 - Automate releases with GitHub Actions or GoReleaser once they are frequent.
 - Add an installer only if a portable exe stops being enough.
 
-### 28. [ ] Verify the full workflow
+### 30. [ ] Verify the full workflow
 
 - Test on disposable Windows VMs before running repair features on a PC you care about.
 - Cover these cases: standard and admin users, declined UAC, offline use, a log
