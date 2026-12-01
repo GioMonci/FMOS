@@ -185,11 +185,11 @@ xattr -c fmos-macos      # remove the "downloaded from the internet" block
         <div class="qa" id="administrator">
           <h3>FMOS asks for Administrator permissions</h3>
           <p>
-            Some repairs need Administrator permissions. None of FMOS's current
-            features do, so you will not see this yet.
+            The Windows checks and repairs in OS Repair (SFC and DISM) need
+            Administrator permissions. Other features do not.
           </p>
           <p>
-            When a repair needs them, its review screen explains why and offers
+            When a check or repair needs them, its review screen explains why and offers
             to restart FMOS as Administrator, but only if you press
             <kbd>Y</kbd>. Windows then dims the screen and asks:
           </p>
@@ -204,7 +204,7 @@ xattr -c fmos-macos      # remove the "downloaded from the internet" block
             </li>
             <li>
               <b>No:</b> FMOS keeps running without Administrator permissions
-              and tells you which repair it could not run.
+              and tells you what it could not run.
             </li>
             <li>
               If your Windows account is not an administrator, Windows asks for
@@ -302,7 +302,7 @@ xattr -c fmos-macos      # remove the "downloaded from the internet" block
         <div class="qa" id="not-do">
           <h3>What does FMOS not do?</h3>
           <ul>
-            <li>It does not change your computer yet. Repairs are coming, each with its own review screen.</li>
+            <li>It does not change your computer unless you choose a repair and press <kbd>Y</kbd> on its review screen.</li>
             <li>It cannot fix every problem, and it does not say something is fixed unless the tool it ran confirms it.</li>
             <li>It does not run in the background, start with Windows, or install anything else.</li>
             <li>It is not made by Microsoft.</li>

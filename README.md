@@ -16,9 +16,8 @@ log you can send to someone helping you.
 - **Free and open source** under the GPL-3.0 license.
 
 > **Early development.** FMOS can already show system details and network
-> details, check Windows for damage (SFC and DISM), save logs, and update itself.
-> Repairs such as DISM RestoreHealth and SFC are coming next. See the
-> [roadmap](todo.md).
+> details, check Windows for damage and repair it (SFC and DISM), save logs,
+> and update itself. See the [roadmap](todo.md) for what comes next.
 
 ## Contents
 
@@ -35,13 +34,13 @@ log you can send to someone helping you.
 | Feature | What it does | Windows | macOS | Linux |
 | --- | --- | --- | --- | --- |
 | [System panel](#system-panel) | Shows your OS, CPU, GPU, RAM, disk space, and more | Yes | Yes, with fastfetch | Yes, with fastfetch |
+| [Windows repairs](#os-repair--windows-repairs-dism-and-sfc) | Repairs damaged Windows files (DISM RestoreHealth, then SFC /scannow), after you confirm | Yes | No | No |
 | [Windows checks](#os-repair--windows-checks-sfc-and-dism) | Checks Windows' system files (SFC) and its own repair files (DISM) for damage, without changing anything | Yes | No | No |
 | [Show network details](#network--show-network-details) | Lists your network adapters and addresses | Yes | Yes | Yes |
 | [Logs](#logs) | Saves a log of every session, one key to open them | Yes | Yes | Yes |
 | [Updates](#updates) | Checks for a new version and installs it when you choose | Yes | Yes | Checks only |
 
-**Coming next:** system file repairs (DISM RestoreHealth, SFC), disk checks
-(CHKDSK), installing and updating apps (winget), driver and Microsoft Store updates, Microsoft
+**Coming next:** disk checks (CHKDSK), installing and updating apps (winget), driver and Microsoft Store updates, Microsoft
 Defender scans, and network speed checks.
 
 ## Getting FMOS
@@ -300,8 +299,8 @@ The full output is in this session's log (Logs > Open logs folder).
 ```
 
 If a check finds damage, FMOS says so and what to try next. FMOS never starts
-a repair by itself. Repairs (DISM RestoreHealth and SFC /scannow) are coming in
-a later version.
+a repair by itself. To fix the damage, use the
+[Windows repairs](#os-repair--windows-repairs-dism-and-sfc).
 
 | | |
 | --- | --- |
@@ -310,6 +309,50 @@ a later version.
 | **Administrator** | Needed |
 | **Risks** | None. They only read and report, and can be stopped with Esc |
 | **Limits** | SFC answers in your Windows language. On Windows in another language, FMOS cannot explain SFC's result, so read the output instead |
+
+### OS Repair > Windows repairs (DISM and SFC)
+
+These two repairs fix the damage the checks find. They change Windows files,
+so each one shows a review screen first and runs only after you press **Y**.
+Run them in this order:
+
+| Repair | What it does | How long |
+| --- | --- | --- |
+| **Repair Windows' repair files (DISM)** | Downloads good copies from Windows Update and repairs the component store. Needs internet | 10 to 30 minutes, sometimes longer |
+| **Repair system files (SFC)** | Replaces damaged system files with good copies from the component store | 10 to 20 minutes |
+
+DISM goes first because SFC takes its good copies from the component store. If
+that store is damaged, SFC cannot fix everything.
+
+Use them when a check found damage, or when someone helping you asks for them.
+Choose **OS Repair**, then the repair, read the review screen, and press **Y**.
+Leave the window open until it finishes. A repair cannot be stopped halfway,
+because that could leave Windows worse off, so FMOS also will not quit while
+one runs. DISM can stay at the same percentage (often 62.3%) for a long time.
+That is normal.
+
+When it is done, FMOS explains the result:
+
+```text
+Finished in 14m 37s.
+SFC found damaged Windows system files and repaired them. Restart your
+computer to finish, then run "Check system files (SFC)" to confirm that the
+damage is gone.
+The full output is in this session's log (Logs > Open logs folder).
+```
+
+If a repair fails, FMOS says what to try next, for example checking your
+internet connection and running Windows Update before trying DISM again.
+FMOS never claims Windows is fixed unless the tool reports it.
+
+| | |
+| --- | --- |
+| **Runs** | `Dism.exe /Online /English /Cleanup-Image /RestoreHealth`, then `sfc.exe /scannow` |
+| **Systems** | Windows only. macOS and Linux have no equivalent |
+| **Administrator** | Needed |
+| **Restart** | SFC may need one to finish its repairs. FMOS never restarts your computer by itself |
+| **Risks** | Low. These are Microsoft's own repair tools, and they only replace damaged Windows files with good copies. They cannot be stopped once started |
+| **Limits** | DISM needs internet, unless your PC is set to repair from another source. SFC answers in your Windows language; on other languages, read the output instead |
 
 ### Network > Show network details
 
@@ -377,11 +420,11 @@ fine: FMOS says it could not check, and carries on.
 
 ## Safety and privacy
 
-- **FMOS does not change your system yet.** The only file it ever replaces is
-  itself, and only when you choose to update. When repairs arrive, each one
-  shows a review screen first and waits for you to press Y.
+- **FMOS changes your system only when you choose to.** Each repair shows a
+  review screen first and waits for you to press Y. Apart from repairs, the
+  only file it ever replaces is itself, and only when you choose to update.
 - **Administrator rights only when needed.** So far, only the Windows checks
-  (SFC and DISM) need them. FMOS never asks for them on its own. It only restarts as
+  and repairs (SFC and DISM) need them. FMOS never asks for them on its own. It only restarts as
   Administrator when you choose to.
 - **Nothing runs behind your back.** FMOS runs fixed, built-in tools by their
   full path, never through a command shell, and shows each command before you run it.

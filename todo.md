@@ -417,6 +417,28 @@ order mark, and fed one byte at a time) gave the right lines and explanations.
 Priority: the step 11 friend test found real problems that FMOS could only
 report. Steps 13 and 14 let FMOS fix them.
 
+**Built (2026-12-01), not yet tested on Windows:** OS Repair > "Repair
+Windows' repair files (DISM)" runs `Dism.exe /Online /English /Cleanup-Image
+/RestoreHealth`. It changes the system, so it uses the review screen (Y to
+go ahead), cannot be stopped with Esc, and runs only while a log can be
+saved. Its Findings check the failures first ("The source files could not
+be...", "cannot be repaired", then any "Error:"), so a failed repair is
+never reported as a success. The DISM checks and SFC now point to the
+repairs instead of saying "coming soon".
+
+To verify on Windows (the test mini PC said "The component store is
+repairable", and the step 11 friend's PC found damage):
+
+- [ ] Not as Administrator: Y restarts FMOS as Administrator on the review
+  screen, and nothing runs until Y there.
+- [ ] Esc and q do not stop it while it runs; the "Please wait" note shows.
+- [ ] The progress bar updates in place, including the long pause near 62.3%.
+- [ ] It ends with the success explanation, and the full health scan
+  afterwards reports no corruption.
+- [ ] Offline: it ends with the "could not get the good copies" explanation,
+  not a success.
+- [ ] The log has the command, exit code, and Result line.
+
 - Explain it, confirm it, and say that it may need Windows Update or internet access.
 - Report success, failure, or unresolved results honestly.
 - When the repair source is unavailable, tell the user what to try next.
@@ -429,6 +451,22 @@ report. Steps 13 and 14 let FMOS fix them.
 - When both are selected, run DISM RestoreHealth before SFC `/scannow`.
 - When the output supports it, distinguish three results: no integrity
   violations, files repaired, and corruption that could not be fixed.
+
+**Built (2026-12-01), not yet tested on Windows:** OS Repair > "Repair system
+files (SFC)" runs `sfc /scannow`, below the DISM repair. There is no
+multi-select yet, so the order is kept by the menu order and by the
+descriptions and results, which tell the user to run the DISM repair first.
+A one-press "repair both" can come later if people get the order wrong. It
+explains the three results above (English Windows only, like the check), and
+says a restart may be needed.
+
+To verify on Windows:
+
+- [ ] Runs as a system-changing action (review screen, Y, cannot be stopped).
+- [ ] "Verification N% complete" updates in place.
+- [ ] A healthy PC gives "found no damage, so nothing needed repairing".
+- [ ] A PC with damage (the friend's PC) gives "repaired" or "could not
+  repair all of them", and "Check system files (SFC)" after a restart agrees.
 
 ### 15. [ ] Disk health check (read-only)
 
