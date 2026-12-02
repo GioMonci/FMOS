@@ -9,19 +9,31 @@ import (
 	"github.com/GioMonci/FMOS/internal/runner"
 )
 
-// Action is one thing FMOS can run from a menu section.
+// Action is one thing FMOS can run from a menu section. It runs one or more
+// programs (its Steps), one after another.
 type Action struct {
-	ID             string   // stable name, such as "network-details" (used by --open)
-	Section        string   // menu section ID, such as "network"
-	Name           string   // shown in the menu
-	Description    string   // plain-English explanation of what it does
-	Program        string   // full path to the program
-	Args           []string // arguments, passed exactly as written
-	NeedsAdmin     bool     // needs Administrator (Windows) or root
-	ChangesSystem  bool     // false for read-only actions
+	ID             string // stable name, such as "network-details" (used by --open)
+	Section        string // menu section ID, such as "network"
+	Name           string // shown in the menu
+	Description    string // plain-English explanation of what it does
+	Steps          []Step // the programs it runs, in order
+	NeedsAdmin     bool   // needs Administrator (Windows) or root
+	ChangesSystem  bool   // false for read-only actions
 	MayNeedRestart bool
 	NeedsInternet  bool
-	Findings       []Finding // what the program's output can mean, checked in order
+
+	// For actions with Findings: what to tell the user when every step gave a
+	// good result, and what to tell them otherwise.
+	AllGood    string
+	NotAllGood string
+}
+
+// Step is one program an action runs.
+type Step struct {
+	Name     string   // short name shown on screen and in the log, such as "DISM full scan"
+	Program  string   // full path to the program
+	Args     []string // arguments, passed exactly as written
+	Findings []Finding
 }
 
 // Finding is a sentence a program prints to say what it found, and what that
@@ -31,29 +43,50 @@ type Action struct {
 type Finding struct {
 	Phrase  string // printed by the program, such as "The component store is repairable"
 	Meaning string // shown to the user and written to the log
+	Good    bool   // true when nothing is wrong, or the problem was fixed
 }
 
-// Command returns the program and arguments for the runner.
-func (a Action) Command() runner.Command {
-	return runner.Command{Program: a.Program, Args: a.Args}
+// Command returns the step's program and arguments for the runner.
+func (s Step) Command() runner.Command {
+	return runner.Command{Program: s.Program, Args: s.Args}
 }
 
-// Meaning explains in plain English what a run found, using the action's
-// Findings. It returns "" when the action has no Findings, or when the
-// program did not run to the end.
-func (a Action) Meaning(result runner.Result) string {
-	if len(a.Findings) == 0 {
-		return ""
+// Meaning explains in plain English what a run found, using the step's
+// Findings. It returns "" when the step has no Findings, or when the program
+// did not run to the end.
+func (s Step) Meaning(result runner.Result) string {
+	if finding, ok := s.finding(result); ok {
+		return finding.Meaning
 	}
-	if result.Outcome != runner.Finished && result.Outcome != runner.Failed {
+	if len(s.Findings) == 0 || !ranToTheEnd(result) {
 		return ""
-	}
-	for _, finding := range a.Findings {
-		if outputContains(result.Output, finding.Phrase) {
-			return finding.Meaning
-		}
 	}
 	return "FMOS could not tell from the output what was found. Read the output below."
+}
+
+// Good reports whether a run ended with one of the step's good Findings. A
+// run that FMOS cannot explain is never called good.
+func (s Step) Good(result runner.Result) bool {
+	finding, ok := s.finding(result)
+	return ok && finding.Good
+}
+
+// finding returns the first of the step's Findings that the output contains.
+func (s Step) finding(result runner.Result) (Finding, bool) {
+	if !ranToTheEnd(result) {
+		return Finding{}, false
+	}
+	for _, finding := range s.Findings {
+		if outputContains(result.Output, finding.Phrase) {
+			return finding, true
+		}
+	}
+	return Finding{}, false
+}
+
+// ranToTheEnd reports whether the program ran until it exited by itself.
+func ranToTheEnd(result runner.Result) bool {
+	return result.Outcome == runner.Finished || result.Outcome == runner.Failed
 }
 
 // outputContains reports whether any line contains phrase, ignoring case.
@@ -61,6 +94,32 @@ func outputContains(output []string, phrase string) bool {
 	phrase = strings.ToLower(phrase)
 	for _, line := range output {
 		if strings.Contains(strings.ToLower(line), phrase) {
+			return true
+		}
+	}
+	return false
+}
+
+// ContinueAfter reports whether the action should go on to its next step
+// after this result. A check runs every step, so the user sees everything it
+// found. A repair stops as soon as a step does not give a good result,
+// because the later steps depend on it (SFC repairs from the files DISM
+// repairs). Nothing goes on after the user stops a run.
+func (a Action) ContinueAfter(step Step, result runner.Result) bool {
+	if result.Outcome == runner.Stopped {
+		return false
+	}
+	if a.ChangesSystem {
+		return step.Good(result)
+	}
+	return true
+}
+
+// HasFindings reports whether any step can explain its results, so FMOS can
+// give an overall verdict.
+func (a Action) HasFindings() bool {
+	for _, step := range a.Steps {
+		if len(step.Findings) > 0 {
 			return true
 		}
 	}

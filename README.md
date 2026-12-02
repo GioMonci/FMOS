@@ -34,8 +34,7 @@ log you can send to someone helping you.
 | Feature | What it does | Windows | macOS | Linux |
 | --- | --- | --- | --- | --- |
 | [System panel](#system-panel) | Shows your OS, CPU, GPU, RAM, disk space, and more | Yes | Yes, with fastfetch | Yes, with fastfetch |
-| [Windows repairs](#os-repair--windows-repairs-dism-and-sfc) | Repairs damaged Windows files (DISM RestoreHealth, then SFC /scannow), after you confirm | Yes | No | No |
-| [Windows checks](#os-repair--windows-checks-sfc-and-dism) | Checks Windows' system files (SFC) and its own repair files (DISM) for damage, without changing anything | Yes | No | No |
+| [Scan and fix Windows](#os-repair--scan-and-fix-windows) | Scans Windows' files for damage (DISM and SFC), and repairs them after you confirm | Yes | No | No |
 | [Show network details](#network--show-network-details) | Lists your network adapters and addresses | Yes | Yes | Yes |
 | [Logs](#logs) | Saves a log of every session, one key to open them | Yes | Yes | Yes |
 | [Updates](#updates) | Checks for a new version and installs it when you choose | Yes | Yes | Checks only |
@@ -123,7 +122,7 @@ just for FMOS. Tell the person who shared FMOS with you instead.
 ### 5. If FMOS asks for Administrator permissions
 
 Some checks and repairs need Administrator permissions, such as the
-[Windows checks](#os-repair--windows-checks-sfc-and-dism) in OS Repair.
+[Scan and fix Windows](#os-repair--scan-and-fix-windows) in OS Repair.
 
 When one needs them, its review screen explains why and offers to restart
 FMOS as Administrator, but only if you press **Y**. Windows then dims the
@@ -225,7 +224,7 @@ can use right now.
 
 | Key | What it does |
 | --- | --- |
-| `↑` `↓` (or `k` `j`) | Move through a list, or scroll an action's output |
+| `↑` `↓` (or `w` `s`, or `k` `j`) | Move through a list, or scroll an action's output |
 | `Enter` | Open a section, or run the selected action |
 | `Esc` | Go back. While a read-only action runs, stop it |
 | `PgUp` `PgDn` `Home` `End` | Jump through an action's output |
@@ -266,93 +265,96 @@ and whether FMOS is running as Administrator. It only reads information.
   sudo apt install fastfetch    # Debian, Ubuntu, and other Debian-based Linux
   ```
 
-### OS Repair > Windows checks (SFC and DISM)
+### OS Repair > Scan and fix Windows
 
-These three checks look for damage in Windows' own files, using tools built
-into Windows. None of them repairs or changes anything.
+OS Repair has two choices, both using tools built into Windows:
 
-- **SFC** checks Windows' **system files**: the files your computer is running.
-- **DISM** checks the **component store**: Windows' own copy of its system
-  files, which it uses to fix and update itself. If that copy is damaged,
-  repairs and Windows updates can fail.
+| Choice | What it does | How long | Changes anything? |
+| --- | --- | --- | --- |
+| **Scan Windows for damage** | Checks Windows' files for damage and tells you whether anything needs fixing | About 5 to 20 minutes | No. Esc stops it |
+| **Fix Windows files** | Repairs damaged Windows files | About 20 to 60 minutes | Yes, after you press Y. Cannot be stopped halfway |
 
-| Check | What it does | How long |
-| --- | --- | --- |
-| **Check system files (SFC)** | Checks the system files for damage | Several minutes |
-| **Quick health check (DISM)** | Asks whether Windows has already recorded damage in the component store. It does not look for new damage | A few seconds |
-| **Full health scan (DISM)** | Scans the whole component store for damage | Several minutes |
+**Which one?** Start with the scan. If it says "All good!", there is
+nothing to fix. If it finds damage, it tells you to run the fix. If you
+already know something is broken, or someone helping you asks, go straight to
+the fix.
 
-Use them when Windows acts strangely, apps or Windows features crash, Windows
-updates keep failing, or someone helping you asks for them. Start with
-**Check system files**. If it finds damage, run the DISM checks to see whether
-Windows can repair it.
+Use them when Windows acts strangely, apps or Windows features crash, or
+Windows updates keep failing.
 
-Choose **OS Repair**, then one of the checks. If FMOS is not running as
+#### What they check: system files and the component store
+
+Windows keeps its files in two places, and each place has its own tool:
+
+- **System files** are the Windows files your computer is running right now,
+  such as the programs and libraries in `C:\Windows\System32`. **SFC**
+  (System File Checker) checks and repairs these.
+- **The component store** (`C:\Windows\WinSxS`) is Windows' own spare copy
+  of those files. SFC repairs damaged system files by copying good ones from
+  here, and Windows Update uses it too. **DISM** checks and repairs this
+  store, downloading good copies from Windows Update.
+
+Think of SFC as fixing the books on the shelf, using the master copies in the
+back room, and DISM as fixing the master copies. If the master copies are
+damaged, SFC cannot fix everything, which is why the fix runs DISM first.
+
+#### What each choice runs
+
+**Scan Windows for damage** runs three checks, one after another. None of
+them changes anything:
+
+1. **DISM quick check** (`/CheckHealth`), a few seconds: has Windows already
+   recorded damage in the component store?
+2. **DISM full scan** (`/ScanHealth`), several minutes: scans the whole
+   component store for damage.
+3. **SFC check** (`sfc /verifyonly`), several minutes: checks the system
+   files for damage.
+
+**Fix Windows files** runs two repairs, one after another:
+
+1. **DISM repair** (`/RestoreHealth`): repairs the component store with good
+   copies from Windows Update. It needs internet, and it can sit at the same
+   percentage (often 62.3%) for a long time. That is normal.
+2. **SFC repair** (`sfc /scannow`): replaces damaged system files with good
+   copies from the component store.
+
+If the DISM repair does not succeed, FMOS does not run the SFC repair,
+because SFC needs DISM's good copies. FMOS tells you why and what to try.
+
+#### Running them
+
+Choose **OS Repair**, then the scan or the fix. If FMOS is not running as
 Administrator, the review screen offers to restart it as Administrator first
-(see [step 5](#5-if-fmos-asks-for-administrator-permissions)). The progress
-appears live, and when it is done FMOS explains what was found:
+(see [step 5](#5-if-fmos-asks-for-administrator-permissions)). The fix always
+shows a review screen and waits for **Y**. Leave the window open until it
+finishes: FMOS will not quit while a repair runs, because stopping halfway
+could leave Windows worse off.
+
+The screen shows which step is running and its progress. When it is done,
+FMOS gives one overall answer and a line for each step:
 
 ```text
-Finished in 4m 12s.
-SFC checked Windows' system files and found no damage.
+Finished in 12m 40s.
+All good! None of the three checks found damaged Windows files, so there is
+nothing to fix.
+- DISM quick check: Windows has not recorded any damage in its repair files.
+- DISM full scan: No damage found in Windows' repair files.
+- SFC check: No damaged system files found.
 The full output is in this session's log (Logs > Open logs folder).
 ```
 
-If a check finds damage, FMOS says so and what to try next. FMOS never starts
-a repair by itself. To fix the damage, use the
-[Windows repairs](#os-repair--windows-repairs-dism-and-sfc).
+FMOS never claims Windows is fixed unless the tools report it, and it never
+starts a repair by itself.
 
 | | |
 | --- | --- |
-| **Runs** | `sfc.exe /verifyonly`, and `Dism.exe /Online /English /Cleanup-Image /CheckHealth` (quick) or `/ScanHealth` (full). `/English` keeps DISM's messages in English on every Windows language, so FMOS can read the result |
+| **Runs** | Scan: `Dism.exe /Online /English /Cleanup-Image /CheckHealth`, then `/ScanHealth`, then `sfc.exe /verifyonly`. Fix: `Dism.exe /Online /English /Cleanup-Image /RestoreHealth`, then `sfc.exe /scannow`. `/English` keeps DISM's messages in English on every Windows language, so FMOS can read them |
 | **Systems** | Windows only. macOS and Linux have no equivalent |
-| **Administrator** | Needed |
-| **Risks** | None. They only read and report, and can be stopped with Esc |
-| **Limits** | SFC answers in your Windows language. On Windows in another language, FMOS cannot explain SFC's result, so read the output instead |
-
-### OS Repair > Windows repairs (DISM and SFC)
-
-These two repairs fix the damage the checks find. They change Windows files,
-so each one shows a review screen first and runs only after you press **Y**.
-Run them in this order:
-
-| Repair | What it does | How long |
-| --- | --- | --- |
-| **Repair Windows' repair files (DISM)** | Downloads good copies from Windows Update and repairs the component store. Needs internet | 10 to 30 minutes, sometimes longer |
-| **Repair system files (SFC)** | Replaces damaged system files with good copies from the component store | 10 to 20 minutes |
-
-DISM goes first because SFC takes its good copies from the component store. If
-that store is damaged, SFC cannot fix everything.
-
-Use them when a check found damage, or when someone helping you asks for them.
-Choose **OS Repair**, then the repair, read the review screen, and press **Y**.
-Leave the window open until it finishes. A repair cannot be stopped halfway,
-because that could leave Windows worse off, so FMOS also will not quit while
-one runs. DISM can stay at the same percentage (often 62.3%) for a long time.
-That is normal.
-
-When it is done, FMOS explains the result:
-
-```text
-Finished in 14m 37s.
-SFC found damaged Windows system files and repaired them. Restart your
-computer to finish, then run "Check system files (SFC)" to confirm that the
-damage is gone.
-The full output is in this session's log (Logs > Open logs folder).
-```
-
-If a repair fails, FMOS says what to try next, for example checking your
-internet connection and running Windows Update before trying DISM again.
-FMOS never claims Windows is fixed unless the tool reports it.
-
-| | |
-| --- | --- |
-| **Runs** | `Dism.exe /Online /English /Cleanup-Image /RestoreHealth`, then `sfc.exe /scannow` |
-| **Systems** | Windows only. macOS and Linux have no equivalent |
-| **Administrator** | Needed |
-| **Restart** | SFC may need one to finish its repairs. FMOS never restarts your computer by itself |
-| **Risks** | Low. These are Microsoft's own repair tools, and they only replace damaged Windows files with good copies. They cannot be stopped once started |
-| **Limits** | DISM needs internet, unless your PC is set to repair from another source. SFC answers in your Windows language; on other languages, read the output instead |
+| **Administrator** | Needed for both |
+| **Internet** | Needed for the fix (DISM downloads from Windows Update) |
+| **Restart** | The fix may need one to finish. FMOS never restarts your computer by itself |
+| **Risks** | Scan: none, it only reads. Fix: low. These are Microsoft's own repair tools, and they only replace damaged Windows files with good copies. It cannot be stopped once started |
+| **Limits** | SFC answers in your Windows language. On Windows in another language, FMOS cannot explain SFC's result, so it never says "All good", and you should read the output instead |
 
 ### Network > Show network details
 
@@ -423,8 +425,8 @@ fine: FMOS says it could not check, and carries on.
 - **FMOS changes your system only when you choose to.** Each repair shows a
   review screen first and waits for you to press Y. Apart from repairs, the
   only file it ever replaces is itself, and only when you choose to update.
-- **Administrator rights only when needed.** So far, only the Windows checks
-  and repairs (SFC and DISM) need them. FMOS never asks for them on its own. It only restarts as
+- **Administrator rights only when needed.** So far, only the Windows scan
+  and fix in OS Repair need them. FMOS never asks for them on its own. It only restarts as
   Administrator when you choose to.
 - **Nothing runs behind your back.** FMOS runs fixed, built-in tools by their
   full path, never through a command shell, and shows each command before you run it.

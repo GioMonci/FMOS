@@ -9,76 +9,76 @@ import (
 func all() []Action {
 	return []Action{
 		{
-			ID:      "sfc-verifyonly",
+			ID:      "scan-windows",
 			Section: "os-repair",
-			Name:    "Check system files (SFC)",
-			Description: "Checks the Windows system files your computer is running for " +
-				"damage. Takes several minutes. It does not repair or change anything.",
-			Program:    system32("sfc.exe"),
-			Args:       []string{"/verifyonly"},
+			Name:    "Scan Windows for damage",
+			Description: "Checks Windows' files for damage with three of Windows' own " +
+				"checks: a quick DISM check and a full DISM scan of Windows' repair " +
+				"files (the component store), then an SFC check of the system files " +
+				"your computer is running. Takes about 5 to 20 minutes. It does not " +
+				"repair or change anything, and you can stop it with Esc.",
+			Steps: []Step{
+				{
+					Name:     "DISM quick check",
+					Program:  system32("Dism.exe"),
+					Args:     dismArgs("/CheckHealth"),
+					Findings: dismCheckFindings("Windows has not recorded any damage in its repair files."),
+				},
+				{
+					Name:     "DISM full scan",
+					Program:  system32("Dism.exe"),
+					Args:     dismArgs("/ScanHealth"),
+					Findings: dismCheckFindings("No damage found in Windows' repair files."),
+				},
+				{
+					Name:     "SFC check",
+					Program:  system32("sfc.exe"),
+					Args:     []string{"/verifyonly"},
+					Findings: sfcCheckFindings(),
+				},
+			},
 			NeedsAdmin: true,
-			Findings:   sfcFindings(),
+			AllGood: "All good! None of the three checks found damaged Windows " +
+				"files, so there is nothing to fix.",
+			NotAllGood: "Something needs attention (see each check below). FMOS did " +
+				"not change anything. If a check found damage, choose \"Fix Windows " +
+				"files\" next.",
 		},
 		{
-			ID:      "dism-checkhealth",
+			ID:      "fix-windows",
 			Section: "os-repair",
-			Name:    "Quick health check (DISM)",
-			Description: "Asks Windows whether it has already found damage in its own " +
-				"repair files (the component store, which Windows uses to fix and update " +
-				"itself). Takes a few seconds. It does not repair or change anything.",
-			Program:    system32("Dism.exe"),
-			Args:       dismArgs("/CheckHealth"),
-			NeedsAdmin: true,
-			Findings: dismFindings("Windows has not recorded any damage. This quick check " +
-				"only looks for damage Windows already knows about. For a thorough check, " +
-				"run the full health scan."),
-		},
-		{
-			ID:      "dism-scanhealth",
-			Section: "os-repair",
-			Name:    "Full health scan (DISM)",
-			Description: "Scans all of Windows' own repair files (the component store, " +
-				"which Windows uses to fix and update itself) for damage. More thorough " +
-				"than the quick check, but takes several minutes. It does not repair or " +
-				"change anything.",
-			Program:    system32("Dism.exe"),
-			Args:       dismArgs("/ScanHealth"),
-			NeedsAdmin: true,
-			Findings:   dismFindings("DISM scanned Windows' repair files and found no damage."),
-		},
-		{
-			ID:      "dism-restorehealth",
-			Section: "os-repair",
-			Name:    "Repair Windows' repair files (DISM)",
-			Description: "Repairs damage in Windows' own repair files (the component " +
-				"store, which Windows uses to fix and update itself). It downloads good " +
-				"copies of damaged files from Windows Update, so it needs internet. " +
-				"Takes 10 to 30 minutes, sometimes longer, and can sit at the same " +
-				"percentage for a long time. That is normal. It cannot be stopped " +
-				"halfway. Run this before repairing system files with SFC, because SFC " +
-				"uses these files to make its repairs.",
-			Program:       system32("Dism.exe"),
-			Args:          dismArgs("/RestoreHealth"),
-			NeedsAdmin:    true,
-			ChangesSystem: true,
-			NeedsInternet: true,
-			Findings:      restoreHealthFindings(),
-		},
-		{
-			ID:      "sfc-scannow",
-			Section: "os-repair",
-			Name:    "Repair system files (SFC)",
-			Description: "Checks the Windows system files your computer is running and " +
-				"replaces any damaged ones with good copies Windows keeps. Takes 10 to " +
-				"20 minutes. It cannot be stopped halfway. If DISM found damage, run " +
-				"\"Repair Windows' repair files (DISM)\" first, so SFC has good copies " +
-				"to use. Some repairs only finish after a restart.",
-			Program:        system32("sfc.exe"),
-			Args:           []string{"/scannow"},
+			Name:    "Fix Windows files",
+			Description: "Repairs damaged Windows files with Windows' own tools. First " +
+				"DISM repairs Windows' repair files (the component store), downloading " +
+				"good copies from Windows Update, so it needs internet. Then SFC " +
+				"replaces damaged system files with good copies from that store. Takes " +
+				"about 20 to 60 minutes, and DISM can sit at the same percentage for a " +
+				"long time. That is normal. It cannot be stopped halfway. If DISM does " +
+				"not succeed, FMOS does not run SFC, because SFC needs DISM's good copies.",
+			Steps: []Step{
+				{
+					Name:     "DISM repair",
+					Program:  system32("Dism.exe"),
+					Args:     dismArgs("/RestoreHealth"),
+					Findings: restoreHealthFindings(),
+				},
+				{
+					Name:     "SFC repair",
+					Program:  system32("sfc.exe"),
+					Args:     []string{"/scannow"},
+					Findings: sfcRepairFindings(),
+				},
+			},
 			NeedsAdmin:     true,
 			ChangesSystem:  true,
 			MayNeedRestart: true,
-			Findings:       sfcRepairFindings(),
+			NeedsInternet:  true,
+			AllGood: "Done. Windows reports that its files are healthy now (anything " +
+				"damaged was repaired). To confirm, restart your computer, then run " +
+				"\"Scan Windows for damage\".",
+			NotAllGood: "The repair did not fully succeed. See each step below for " +
+				"what to try next. If it keeps failing, send this session's log to " +
+				"the person helping you.",
 		},
 		{
 			ID:      "network-details",
@@ -86,26 +86,56 @@ func all() []Action {
 			Name:    "Show network details",
 			Description: "Lists your network adapters with their IP addresses, " +
 				"gateway, and DNS servers. It only reads information and changes nothing.",
-			Program: system32("ipconfig.exe"),
-			Args:    []string{"/all"},
+			Steps: []Step{{
+				Name:    "ipconfig",
+				Program: system32("ipconfig.exe"),
+				Args:    []string{"/all"},
+			}},
 		},
 	}
 }
 
-// sfcFindings lists what "sfc /verifyonly" can report. SFC has no option for
-// English output, so on other Windows languages none of these match, and
-// FMOS says it could not tell what was found.
-func sfcFindings() []Finding {
+// dismArgs returns the arguments for a DISM component store command, such as
+// "/ScanHealth". "/English" keeps DISM's output in English on every Windows
+// language, so FMOS can read what it found.
+func dismArgs(command string) []string {
+	return []string{"/Online", "/English", "/Cleanup-Image", command}
+}
+
+// dismCheckFindings lists what DISM's read-only checks can report. Only the
+// healthy result differs between the quick check and the full scan.
+func dismCheckFindings(healthy string) []Finding {
+	return []Finding{
+		{
+			Phrase:  "No component store corruption detected",
+			Meaning: healthy,
+			Good:    true,
+		},
+		{
+			Phrase:  "The component store is repairable",
+			Meaning: "Found damage in Windows' repair files. \"Fix Windows files\" can repair it.",
+		},
+		{
+			Phrase: "The component store cannot be repaired",
+			Meaning: "Found damage in Windows' repair files that Windows cannot " +
+				"repair by itself. Send this session's log to the person helping you.",
+		},
+	}
+}
+
+// sfcCheckFindings lists what "sfc /verifyonly" can report. SFC has no
+// option for English output, so on other Windows languages none of these
+// match, and FMOS says it could not tell what was found.
+func sfcCheckFindings() []Finding {
 	findings := []Finding{
 		{
 			Phrase:  "did not find any integrity violations",
-			Meaning: "SFC checked Windows' system files and found no damage.",
+			Meaning: "No damaged system files found.",
+			Good:    true,
 		},
 		{
-			Phrase: "found integrity violations",
-			Meaning: "SFC found damaged Windows system files. FMOS did not change " +
-				"anything. To fix them, run \"Repair Windows' repair files (DISM)\" " +
-				"first, then \"Repair system files (SFC)\".",
+			Phrase:  "found integrity violations",
+			Meaning: "Found damaged system files. \"Fix Windows files\" can repair them.",
 		},
 	}
 	return append(findings, sfcProblemFindings()...)
@@ -117,20 +147,19 @@ func sfcRepairFindings() []Finding {
 	findings := []Finding{
 		{
 			Phrase:  "did not find any integrity violations",
-			Meaning: "SFC checked Windows' system files and found no damage, so nothing needed repairing.",
+			Meaning: "No damaged system files found, so nothing needed repairing.",
+			Good:    true,
 		},
 		{
-			Phrase: "found corrupt files and successfully repaired them",
-			Meaning: "SFC found damaged Windows system files and repaired them. " +
-				"Restart your computer to finish, then run \"Check system files " +
-				"(SFC)\" to confirm that the damage is gone.",
+			Phrase:  "found corrupt files and successfully repaired them",
+			Meaning: "Found damaged system files and repaired them. Restart your computer to finish.",
+			Good:    true,
 		},
 		{
 			Phrase: "found corrupt files but was unable to fix some of them",
-			Meaning: "SFC found damaged Windows system files but could not repair " +
-				"all of them. Run \"Repair Windows' repair files (DISM)\", restart " +
-				"your computer, then run this repair again. If it still fails, send " +
-				"this session's log to the person helping you.",
+			Meaning: "Found damaged system files but could not repair all of them. " +
+				"Restart your computer and run \"Fix Windows files\" again. If it " +
+				"still fails, send this session's log to the person helping you.",
 		},
 	}
 	return append(findings, sfcProblemFindings()...)
@@ -143,13 +172,12 @@ func sfcProblemFindings() []Finding {
 		{
 			Phrase: "system repair pending which requires reboot",
 			Meaning: "Windows is waiting to finish an earlier repair. Restart your " +
-				"computer, then run this check again.",
+				"computer, then run this again.",
 		},
 		{
 			Phrase: "could not perform the requested operation",
-			Meaning: "SFC could not run the check. Restart your computer and try " +
-				"again. If it keeps happening, run the DISM health checks and send " +
-				"this session's log to the person helping you.",
+			Meaning: "SFC could not run. Restart your computer and try again. If it " +
+				"keeps happening, send this session's log to the person helping you.",
 		},
 		{
 			Phrase: "could not start the repair service",
@@ -159,48 +187,17 @@ func sfcProblemFindings() []Finding {
 	}
 }
 
-// dismArgs returns the arguments for a DISM component store check, such as
-// "/CheckHealth". "/English" keeps DISM's output in English on every Windows
-// language, so FMOS can read what it found.
-func dismArgs(check string) []string {
-	return []string{"/Online", "/English", "/Cleanup-Image", check}
-}
-
-// dismFindings lists what DISM's health checks can report. Only the healthy
-// result differs between the quick check and the full scan. FMOS never
-// starts a repair from these results.
-func dismFindings(healthy string) []Finding {
-	return []Finding{
-		{
-			Phrase:  "No component store corruption detected",
-			Meaning: healthy,
-		},
-		{
-			Phrase: "The component store is repairable",
-			Meaning: "DISM found damage that Windows can repair. FMOS did not change " +
-				"anything. To fix it, run \"Repair Windows' repair files (DISM)\", then " +
-				"\"Repair system files (SFC)\".",
-		},
-		{
-			Phrase: "The component store cannot be repaired",
-			Meaning: "DISM found damage that Windows cannot repair by itself. FMOS did " +
-				"not change anything. Send this session's log to the person helping you.",
-		},
-	}
-}
-
 // restoreHealthFindings lists what "DISM /RestoreHealth" can report. The
-// failures come first, and the last one matches any DISM error, so a failed
+// failures come first, and one of them matches any DISM error, so a failed
 // repair is never reported as a success.
 func restoreHealthFindings() []Finding {
 	return []Finding{
 		{
 			Phrase: "The source files could not be",
 			Meaning: "DISM could not get the good copies it needs from Windows " +
-				"Update, so the damage was not repaired. Check that you are connected " +
-				"to the internet, run Windows Update (Settings > Windows Update), " +
-				"restart your computer, and try again. If it keeps failing, send this " +
-				"session's log to the person helping you.",
+				"Update, so nothing was repaired. Check that you are connected to the " +
+				"internet, run Windows Update (Settings > Windows Update), restart " +
+				"your computer, and try again.",
 		},
 		{
 			Phrase: "The component store cannot be repaired",
@@ -210,15 +207,13 @@ func restoreHealthFindings() []Finding {
 		{
 			Phrase: "Error:",
 			Meaning: "DISM could not complete the repair. This may happen when " +
-				"Windows Update is unavailable or busy installing updates. Restart your " +
-				"computer and try again. If it keeps failing, send this session's log " +
-				"to the person helping you.",
+				"Windows Update is unavailable or busy installing updates. Restart " +
+				"your computer and try again.",
 		},
 		{
-			Phrase: "The restore operation completed successfully",
-			Meaning: "DISM finished, and Windows' repair files are healthy now (any " +
-				"damage it found was repaired). Next, run \"Repair system files (SFC)\" " +
-				"to repair the files Windows is running.",
+			Phrase:  "The restore operation completed successfully",
+			Meaning: "Windows' repair files are healthy now (anything damaged was repaired).",
+			Good:    true,
 		},
 	}
 }

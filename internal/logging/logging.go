@@ -86,11 +86,16 @@ func (s *Session) LogSystemInfo(info sysinfo.Info) error {
 	return err
 }
 
-// LogAction writes everything about one finished action: the exact command,
-// whether FMOS ran as admin, timing, exit code, outcome, and full output. The
-// file is flushed to disk right away, in case the computer crashes later.
-func (s *Session) LogAction(action actions.Action, result runner.Result) error {
+// LogStep writes everything about one finished step of an action: the exact
+// command, whether FMOS ran as admin, timing, exit code, outcome, and full
+// output. step is the step's index in action.Steps. The file is flushed to
+// disk right away, in case the computer crashes later.
+func (s *Session) LogStep(action actions.Action, step int, result runner.Result) error {
 	name := action.Name
+	if len(action.Steps) > 1 {
+		name = fmt.Sprintf("%s, step %d of %d: %s",
+			action.Name, step+1, len(action.Steps), action.Steps[step].Name)
+	}
 	exitCode := "none (the program did not run to completion)"
 	if result.ExitCode >= 0 {
 		exitCode = fmt.Sprint(result.ExitCode)
@@ -108,7 +113,7 @@ func (s *Session) LogAction(action actions.Action, result runner.Result) error {
 	if result.Err != nil {
 		fmt.Fprintf(&text, "  Error:     %v\n", result.Err)
 	}
-	if meaning := action.Meaning(result); meaning != "" {
+	if meaning := action.Steps[step].Meaning(result); meaning != "" {
 		fmt.Fprintf(&text, "  Result:    %s\n", meaning)
 	}
 	fmt.Fprintf(&text, "  Output (%d lines):\n", len(result.Output))
@@ -126,6 +131,16 @@ func (s *Session) LogAction(action actions.Action, result runner.Result) error {
 		return err
 	}
 	return s.file.Sync()
+}
+
+// LogSkipped records a step of an action that did not run, and why: an
+// earlier step of a repair did not succeed, or the user stopped a check.
+func (s *Session) LogSkipped(action actions.Action, step int, reason string) error {
+	name := fmt.Sprintf("%s, step %d of %d: %s",
+		action.Name, step+1, len(action.Steps), action.Steps[step].Name)
+	s.actions = append(s.actions, name+": Not run")
+	_, err := fmt.Fprintf(s.file, "\nAction: %s\n  Not run: %s\n", name, reason)
+	return err
 }
 
 func yesNo(value bool) string {

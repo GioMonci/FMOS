@@ -20,10 +20,12 @@ type task struct {
 	action   actions.Action
 	started  time.Time
 	now      time.Time          // refreshed every second while running
-	lines    []string           // output so far
+	lines    []string           // output so far, from every step
 	events   chan tea.Msg       // progress from the background run
 	stop     context.CancelFunc // stops a read-only action early
-	result   *runner.Result     // nil while running
+	step     int                // index of the step running, or the last one that ran
+	results  []runner.Result    // one for each step that ran, in order
+	done     bool               // true once every step that will run has ended
 	scrollUp int                // lines scrolled up from the newest output
 	notice   string             // short message, such as "Stopping..."
 }
@@ -34,16 +36,18 @@ type (
 		text         string
 		replacesLast bool // the program redrew its last line, such as a progress bar
 	}
-	taskDoneMsg runner.Result
-	tickMsg     time.Time
+	stepStartedMsg int           // index of the step that started
+	stepDoneMsg    runner.Result // how the step that was running ended
+	taskDoneMsg    struct{}      // no more steps will run
+	tickMsg        time.Time
 )
 
 // stillWorkingAfter is how long a read-only action runs before FMOS says that
 // some checks take several minutes, so a slow scan does not look stuck.
 const stillWorkingAfter = 10 * time.Second
 
-// startAction checks that an action may run, then runs it in the background
-// and switches to its screen.
+// startAction checks that an action may run, then runs its steps in the
+// background, one after another, and switches to its screen.
 func (m model) startAction(action actions.Action) (tea.Model, tea.Cmd) {
 	if action.ChangesSystem && !m.logsAvailable() {
 		m.notice = "This action changes your system, so FMOS only runs it while " +
@@ -69,10 +73,17 @@ func (m model) startAction(action actions.Action) (tea.Model, tea.Cmd) {
 	}
 	go func() {
 		defer stop()
-		result := runner.Run(runCtx, action.Command(), func(line string, replacesLast bool) {
-			t.events <- outputLineMsg{text: line, replacesLast: replacesLast}
-		})
-		t.events <- taskDoneMsg(result)
+		for i, step := range action.Steps {
+			t.events <- stepStartedMsg(i)
+			result := runner.Run(runCtx, step.Command(), func(line string, replacesLast bool) {
+				t.events <- outputLineMsg{text: line, replacesLast: replacesLast}
+			})
+			t.events <- stepDoneMsg(result)
+			if !action.ContinueAfter(step, result) {
+				break
+			}
+		}
+		t.events <- taskDoneMsg{}
 	}()
 
 	m.task = t
@@ -91,13 +102,22 @@ func tickEverySecond() tea.Cmd {
 	return tea.Tick(time.Second, func(now time.Time) tea.Msg { return tickMsg(now) })
 }
 
-// updateTask handles output, the elapsed-time tick, and the final result.
+// updateTask handles output, the elapsed-time tick, and each step's result.
 func (m model) updateTask(msg tea.Msg) (tea.Model, tea.Cmd) {
 	t := m.task
 	if t == nil {
 		return m, nil
 	}
 	switch msg := msg.(type) {
+	case stepStartedMsg:
+		t.step = int(msg)
+		if len(t.action.Steps) > 1 {
+			if len(t.lines) > 0 {
+				t.lines = append(t.lines, "")
+			}
+			t.lines = append(t.lines, "== "+t.stepTitle(t.step)+" ==")
+		}
+		return m, waitForTaskEvent(t.events)
 	case outputLineMsg:
 		if msg.replacesLast && len(t.lines) > 0 {
 			t.lines[len(t.lines)-1] = msg.text
@@ -105,22 +125,53 @@ func (m model) updateTask(msg tea.Msg) (tea.Model, tea.Cmd) {
 			t.lines = append(t.lines, msg.text)
 		}
 		return m, waitForTaskEvent(t.events)
-	case tickMsg:
-		if t.result == nil {
-			t.now = time.Time(msg)
-			return m, tickEverySecond()
-		}
-	case taskDoneMsg:
+	case stepDoneMsg:
 		result := runner.Result(msg)
-		t.result = &result
-		t.notice = ""
+		t.results = append(t.results, result)
 		if m.log != nil {
-			if err := m.log.LogAction(t.action, result); err != nil {
+			if err := m.log.LogStep(t.action, t.step, result); err != nil {
 				m.logErr = err
 			}
 		}
+		return m, waitForTaskEvent(t.events)
+	case taskDoneMsg:
+		t.done = true
+		t.notice = ""
+		m = m.logSkippedSteps()
+	case tickMsg:
+		if !t.done {
+			t.now = time.Time(msg)
+			return m, tickEverySecond()
+		}
 	}
 	return m, nil
+}
+
+// logSkippedSteps records the steps that did not run, and why.
+func (m model) logSkippedSteps() model {
+	t := m.task
+	if m.log == nil {
+		return m
+	}
+	for i := len(t.results); i < len(t.action.Steps); i++ {
+		if err := m.log.LogSkipped(t.action, i, t.skipReason()); err != nil {
+			m.logErr = err
+		}
+	}
+	return m
+}
+
+// skipReason explains why the steps after the last one that ran did not run.
+func (t *task) skipReason() string {
+	if len(t.results) > 0 && t.results[len(t.results)-1].Outcome == runner.Stopped {
+		return "you stopped it before this step."
+	}
+	return "the step before it did not succeed, and this step depends on it."
+}
+
+// stepTitle names a step for the screen, such as "Step 2 of 3: DISM full scan".
+func (t *task) stepTitle(step int) string {
+	return fmt.Sprintf("Step %d of %d: %s", step+1, len(t.action.Steps), t.action.Steps[step].Name)
 }
 
 // handleTaskKey handles keys on the task screen. While an action runs, FMOS
@@ -128,7 +179,7 @@ func (m model) updateTask(msg tea.Msg) (tea.Model, tea.Cmd) {
 // can be stopped with Esc; system-changing ones cannot.
 func (m model) handleTaskKey(key string) (tea.Model, tea.Cmd) {
 	t := m.task
-	if t.result == nil {
+	if !t.done {
 		switch {
 		case t.action.ChangesSystem && (key == "esc" || key == "q" || key == "ctrl+c"):
 			t.notice = "Please wait. Stopping this halfway could leave your system in a worse state."
@@ -146,9 +197,9 @@ func (m model) handleTaskKey(key string) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "esc":
 		m.screen = sectionScreen
-	case "up", "k":
+	case "up", "k", "w":
 		t.scrollUp++
-	case "down", "j":
+	case "down", "j", "s":
 		t.scrollUp--
 	case "pgup":
 		t.scrollUp += m.outputHeight()
@@ -179,34 +230,103 @@ func (m model) statusBlock(width int) string {
 // taskStatus says what is happening, or how the run ended, in plain English.
 func (m model) taskStatus() string {
 	t := m.task
-	var status string
-	if t.result == nil {
-		elapsed := t.now.Sub(t.started)
-		status = fmt.Sprintf("Running %s (%s so far)...",
-			shortCommand(t.action.Command()), formatElapsed(elapsed))
-		switch {
-		case t.action.ChangesSystem:
-			status += "\nThis may take a while. Do not close this window."
-		case elapsed >= stillWorkingAfter:
-			status += "\nStill working. Some checks take several minutes."
-		}
-	} else {
-		status = resultSummary(*t.result)
-		if meaning := t.action.Meaning(*t.result); meaning != "" {
-			status += "\n" + meaning
-		}
-		if t.result.Outcome == runner.Finished && t.action.MayNeedRestart {
-			status += "\nYour computer may need a restart to finish. Restart it when it " +
-				"suits you; FMOS never restarts it by itself."
-		}
-		if m.logsAvailable() {
-			status += "\nThe full output is in this session's log (Logs > Open logs folder)."
-		}
+	status := t.runningStatus()
+	if t.done {
+		status = m.finishedStatus()
 	}
 	if t.notice != "" {
 		status += "\n" + t.notice
 	}
 	return status
+}
+
+// runningStatus says which step is running and for how long.
+func (t *task) runningStatus() string {
+	elapsed := t.now.Sub(t.started)
+	command := shortCommand(t.action.Steps[t.step].Command())
+	status := fmt.Sprintf("Running %s (%s so far)...", command, formatElapsed(elapsed))
+	if len(t.action.Steps) > 1 {
+		status = t.stepTitle(t.step) + ". " + status
+	}
+	switch {
+	case t.action.ChangesSystem:
+		status += "\nThis may take a while. Do not close this window."
+	case elapsed >= stillWorkingAfter:
+		status += "\nStill working. Some checks take several minutes."
+	}
+	return status
+}
+
+// finishedStatus explains how the action ended: how long it took, the overall
+// verdict, and what each step found.
+func (m model) finishedStatus() string {
+	t := m.task
+	lines := []string{t.overallSummary()}
+	if t.action.HasFindings() {
+		if t.allGood() {
+			lines = append(lines, t.action.AllGood)
+		} else {
+			lines = append(lines, t.action.NotAllGood)
+		}
+	}
+	if len(t.action.Steps) == 1 {
+		if meaning := t.action.Steps[0].Meaning(t.results[0]); meaning != "" {
+			lines = append(lines, meaning)
+		}
+	} else {
+		for i, step := range t.action.Steps {
+			lines = append(lines, "- "+step.Name+": "+t.stepResult(i))
+		}
+	}
+	last := t.results[len(t.results)-1]
+	if !t.action.HasFindings() && last.Outcome == runner.Finished && t.action.MayNeedRestart {
+		lines = append(lines, "Your computer may need a restart to finish. Restart it "+
+			"when it suits you; FMOS never restarts it by itself.")
+	}
+	if m.logsAvailable() {
+		lines = append(lines, "The full output is in this session's log (Logs > Open logs folder).")
+	}
+	return strings.Join(lines, "\n")
+}
+
+// overallSummary says how the whole action ended and how long it took.
+func (t *task) overallSummary() string {
+	if len(t.action.Steps) == 1 {
+		return resultSummary(t.results[0])
+	}
+	var total time.Duration
+	for _, result := range t.results {
+		total += result.Duration
+	}
+	if t.results[len(t.results)-1].Outcome == runner.Stopped {
+		return "Stopped after " + formatElapsed(total) + ", as you asked."
+	}
+	return "Finished in " + formatElapsed(total) + "."
+}
+
+// stepResult explains in one line what a step found, or why it did not run.
+func (t *task) stepResult(step int) string {
+	if step >= len(t.results) {
+		return "Not run, because " + t.skipReason()
+	}
+	result := t.results[step]
+	if meaning := t.action.Steps[step].Meaning(result); meaning != "" {
+		return meaning
+	}
+	return resultSummary(result)
+}
+
+// allGood reports whether every step ran and gave a good result.
+func (t *task) allGood() bool {
+	if len(t.results) != len(t.action.Steps) {
+		return false
+	}
+	for i, step := range t.action.Steps {
+		if !step.Good(t.results[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // resultSummary explains in plain English how a run ended.
@@ -234,7 +354,7 @@ func resultSummary(result runner.Result) string {
 func (m model) visibleOutput(contentWidth int) string {
 	t := m.task
 	if len(t.lines) == 0 {
-		if t.result == nil {
+		if !t.done {
 			return mutedStyle.Render("Waiting for output...")
 		}
 		return mutedStyle.Render("The program printed nothing.")
@@ -273,17 +393,31 @@ func (m model) outputHeight() int {
 func (m model) taskKeyHints() string {
 	t := m.task
 	switch {
-	case t.result == nil && t.action.ChangesSystem:
+	case !t.done && t.action.ChangesSystem:
 		return "please wait until it finishes"
-	case t.result == nil:
+	case !t.done:
 		return "esc stop"
 	case len(t.lines) > m.outputHeight():
 		start, end := m.outputRange()
-		return fmt.Sprintf("↑/↓ scroll (lines %d–%d of %d) • esc back • q quit",
+		return fmt.Sprintf("↑/↓ or w/s scroll (lines %d–%d of %d) • esc back • q quit",
 			start+1, end, len(t.lines))
 	default:
 		return "esc back • q quit"
 	}
+}
+
+// stepCommands lists the commands an action runs, without their folders,
+// numbered when there is more than one.
+func stepCommands(action actions.Action) []string {
+	commands := make([]string, 0, len(action.Steps))
+	for i, step := range action.Steps {
+		command := shortCommand(step.Command())
+		if len(action.Steps) > 1 {
+			command = fmt.Sprintf("%d. %s", i+1, command)
+		}
+		commands = append(commands, command)
+	}
+	return commands
 }
 
 // shortCommand shows a command without its folder, such as "ipconfig.exe /all".

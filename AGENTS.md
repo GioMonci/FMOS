@@ -33,11 +33,12 @@ The repository contains the Go foundation (`cmd/fmos/main.go`) and the TUI
 command runner (`internal/runner/`), and a list of actions per OS
 (`internal/actions/`), and an update checker (`internal/update/`, the Updates
 menu section). The actions so far: Network > Show network details, and on
-Windows, OS Repair > "Check system files (SFC)" (`sfc /verifyonly`) and the
-DISM health checks (CheckHealth and ScanHealth), which are read-only, plus
-two repairs that change the system: "Repair Windows' repair files (DISM)"
-(`/RestoreHealth`) and "Repair system files (SFC)" (`sfc /scannow`). All
-OS Repair actions need Administrator. The runner turns UTF-16 output (which SFC writes)
+Windows, OS Repair > "Scan Windows for damage" (read-only: DISM
+`/CheckHealth`, `/ScanHealth`, then `sfc /verifyonly`) and "Fix Windows
+files" (changes the system: DISM `/RestoreHealth`, then `sfc /scannow`).
+Both need Administrator. An action runs one or more `Steps` in order. A
+read-only action runs every step; a system-changing one stops at the first
+step without a good result, because later steps depend on it. The runner turns UTF-16 output (which SFC writes)
 into normal text, and redraws progress lines in place. An action can list
 `Findings`, the sentences its program prints and what they mean, so FMOS can
 explain the result in plain English. A review screen (`internal/tui/review.go`) guards
@@ -497,7 +498,7 @@ them until they are needed.
 
 In the TUI:
 
-* Keyboard first: arrow keys or `j`/`k` to move, Enter to select, Esc to go
+* Keyboard first: arrow keys, `w`/`s`, or `j`/`k` to move, Enter to select, Esc to go
   back, `q` to quit. Show key hints at the bottom.
 * Stay readable in Windows Terminal and the older console window. Do not rely
   on color alone to show meaning.

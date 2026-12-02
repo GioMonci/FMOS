@@ -156,7 +156,10 @@ func (m model) sectionBody() string {
 	}
 	chosen := sectionActions[m.actionCursor]
 	body := choiceList(names, m.actionCursor) + "\n\n" + chosen.Description + "\n\n" +
-		mutedStyle.Render("Runs: "+shortCommand(chosen.Command()))
+		mutedStyle.Render("Runs: "+strings.Join(stepCommands(chosen), "\n      "))
+	if section.intro != "" {
+		body = section.intro + "\n\n" + body
+	}
 	if m.notice != "" {
 		body += "\n\n" + m.notice
 	}
@@ -200,11 +203,11 @@ func (m model) keyHints() string {
 	case m.screen == sectionScreen && m.section().id == "updates" && m.updatesButton() != "":
 		return "enter " + m.updatesButton() + " • esc back • q quit"
 	case m.screen == sectionScreen && len(actions.InSection(m.section().id)) > 0:
-		return "↑/↓ move • enter run • esc back • q quit"
+		return "↑/↓ or w/s move • enter run • esc back • q quit"
 	case m.screen == sectionScreen:
 		return "esc back • q quit"
 	default:
-		return "↑/↓ move • enter select • q quit"
+		return "↑/↓ or w/s move • enter select • q quit"
 	}
 }
 

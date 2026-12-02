@@ -5,6 +5,7 @@ type menuItem struct {
 	id          string // stable name used in code, such as "logs"
 	title       string
 	description string
+	intro       string // shown above the section's actions, to say where to start
 }
 
 // menuItems lists the main menu in display order. Sections without actions
@@ -14,6 +15,9 @@ var menuItems = []menuItem{
 		id:          "os-repair",
 		title:       "OS Repair",
 		description: "Check and repair system files and disks.",
+		intro: "Start with the scan. It changes nothing, and if it finds damage, " +
+			"FMOS tells you to run the fix. If you already know something is " +
+			"broken, you can go straight to the fix.",
 	},
 	{
 		id:          "tools",

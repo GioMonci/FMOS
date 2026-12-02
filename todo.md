@@ -412,61 +412,70 @@ order mark, and fed one byte at a time) gave the right lines and explanations.
   ScanHealth does a full scan that takes longer.
 - Show and log the result. Never start a repair automatically.
 
-### 13. [ ] DISM RestoreHealth
+### 13. [ ] Fix Windows files (DISM RestoreHealth, then SFC /scannow)
 
 Priority: the step 11 friend test found real problems that FMOS could only
 report. Steps 13 and 14 let FMOS fix them.
 
-**Built (2026-12-01), not yet tested on Windows:** OS Repair > "Repair
-Windows' repair files (DISM)" runs `Dism.exe /Online /English /Cleanup-Image
-/RestoreHealth`. It changes the system, so it uses the review screen (Y to
-go ahead), cannot be stopped with Esc, and runs only while a log can be
-saved. Its Findings check the failures first ("The source files could not
-be...", "cannot be repaired", then any "Error:"), so a failed repair is
-never reported as a success. The DISM checks and SFC now point to the
-repairs instead of saying "coming soon".
+**Built (2026-12-01), not yet tested on Windows.** After trying separate
+items for each check and repair, OS Repair now has just two choices, so a
+beginner does not have to know what DISM or SFC are:
+
+- "Scan Windows for damage" (step 14) changes nothing and says "All good!"
+  or tells the user to run the fix.
+- "Fix Windows files" runs `Dism.exe /Online /English /Cleanup-Image
+  /RestoreHealth`, then `sfc /scannow`, as one action. People who already
+  know something is broken can go straight here.
+
+An action is now a list of `Steps`, each with its own program and Findings,
+and the log has one section per step. The fix changes the system, so it uses
+the review screen (Y to go ahead), lists both commands there, cannot be
+stopped with Esc, and runs only while a log can be saved. It stops after the
+DISM repair unless DISM reports success, because SFC repairs from the files
+DISM repairs; the skipped SFC step is shown and logged with the reason. The
+DISM Findings check failures first ("The source files could not be...",
+"cannot be repaired", then any "Error:"), so a failed repair is never
+reported as a success. SFC's three results (no damage, repaired, could not
+repair all) are explained on English Windows. Movement also works with W and
+S. On Windows, fake output from `cmd /c echo` through the real runner gave
+the right overall answer and step lines, and a failed DISM step skipped SFC.
 
 To verify on Windows (the test mini PC said "The component store is
 repairable", and the step 11 friend's PC found damage):
 
 - [ ] Not as Administrator: Y restarts FMOS as Administrator on the review
   screen, and nothing runs until Y there.
+- [ ] The review screen lists both commands, and says it needs internet and
+  may need a restart.
 - [ ] Esc and q do not stop it while it runs; the "Please wait" note shows.
-- [ ] The progress bar updates in place, including the long pause near 62.3%.
-- [ ] It ends with the success explanation, and the full health scan
-  afterwards reports no corruption.
-- [ ] Offline: it ends with the "could not get the good copies" explanation,
-  not a success.
-- [ ] The log has the command, exit code, and Result line.
+- [ ] The screen shows "Step 1 of 2" then "Step 2 of 2", and DISM's progress
+  bar updates in place, including the long pause near 62.3%.
+- [ ] On the test mini PC: both steps succeed, and the scan afterwards says
+  "All good!".
+- [ ] Offline: DISM ends with the "could not get the good copies"
+  explanation, SFC shows "Not run", and the summary is not a success.
+- [ ] The log has a section for each step (command, exit code, Result line),
+  and a "Not run" section for a skipped step.
 
-- Explain it, confirm it, and say that it may need Windows Update or internet access.
-- Report success, failure, or unresolved results honestly.
-- When the repair source is unavailable, tell the user what to try next.
+### 14. [ ] Scan Windows for damage (DISM checks, then SFC check)
 
-### 14. [ ] SFC check and repair
-
-- `sfc /verifyonly` (check only) was added in step 12. Add `sfc /scannow`
-  (repair).
-- Explain that `/scannow` can replace damaged Windows system files.
-- When both are selected, run DISM RestoreHealth before SFC `/scannow`.
-- When the output supports it, distinguish three results: no integrity
-  violations, files repaired, and corruption that could not be fixed.
-
-**Built (2026-12-01), not yet tested on Windows:** OS Repair > "Repair system
-files (SFC)" runs `sfc /scannow`, below the DISM repair. There is no
-multi-select yet, so the order is kept by the menu order and by the
-descriptions and results, which tell the user to run the DISM repair first.
-A one-press "repair both" can come later if people get the order wrong. It
-explains the three results above (English Windows only, like the check), and
-says a restart may be needed.
+**Built (2026-12-01), not yet tested on Windows.** "Scan Windows for damage"
+runs the three read-only checks from step 12 as one action: DISM
+`/CheckHealth`, DISM `/ScanHealth`, then `sfc /verifyonly`. It always runs
+every check, so the user sees everything, and Esc stops it (the remaining
+checks are logged as not run). It says "All good!" only when every check
+gives a known healthy result; anything else, including output FMOS cannot
+read, says something needs attention and points to "Fix Windows files".
 
 To verify on Windows:
 
-- [ ] Runs as a system-changing action (review screen, Y, cannot be stopped).
-- [ ] "Verification N% complete" updates in place.
-- [ ] A healthy PC gives "found no damage, so nothing needed repairing".
-- [ ] A PC with damage (the friend's PC) gives "repaired" or "could not
-  repair all of them", and "Check system files (SFC)" after a restart agrees.
+- [ ] Already Administrator: it starts right away (read-only, no review).
+- [ ] The screen shows "Step N of 3", and both progress styles (DISM's bar
+  and SFC's "Verification N% complete") update in place.
+- [ ] Esc during step 2 stops it; the summary says "Stopped", and step 3 is
+  "Not run".
+- [ ] On a healthy PC: "All good!". On a damaged PC: the damaged checks are
+  named and the summary points to the fix.
 
 ### 15. [ ] Disk health check (read-only)
 

@@ -8,7 +8,10 @@ func all() []Action {
 			Name:    "Show network details",
 			Description: "Lists your network interfaces with their addresses. " +
 				"It only reads information and changes nothing.",
-			Program: "/sbin/ifconfig",
+			Steps: []Step{{
+				Name:    "ifconfig",
+				Program: "/sbin/ifconfig",
+			}},
 		},
 	}
 }

@@ -138,9 +138,9 @@ func (m model) handleMenuKey(key string) (tea.Model, tea.Cmd) {
 	switch key {
 	case "q", "ctrl+c":
 		return m, tea.Quit
-	case "up", "k":
+	case "up", "k", "w":
 		m.cursor = max(m.cursor-1, 0)
-	case "down", "j":
+	case "down", "j", "s":
 		m.cursor = min(m.cursor+1, len(menuItems)-1)
 	case "enter":
 		if m.section().id == "quit" && !m.updates.installing {
@@ -164,9 +164,9 @@ func (m model) handleSectionKey(key string) (tea.Model, tea.Cmd) {
 	case "esc":
 		m.screen = menuScreen
 		m.notice = ""
-	case "up", "k":
+	case "up", "k", "w":
 		m.actionCursor = max(m.actionCursor-1, 0)
-	case "down", "j":
+	case "down", "j", "s":
 		m.actionCursor = min(m.actionCursor+1, max(len(sectionActions)-1, 0))
 	case "enter":
 		switch {

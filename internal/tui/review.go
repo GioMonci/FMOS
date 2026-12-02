@@ -112,13 +112,20 @@ func (m model) renderReview(width int) string {
 		internet = "Yes."
 	}
 
-	facts := labeledRows([]row{
-		{"Runs:", shortCommand(action.Command())},
+	var rows []row
+	for i, command := range stepCommands(action) {
+		label := ""
+		if i == 0 {
+			label = "Runs:"
+		}
+		rows = append(rows, row{label, command})
+	}
+	facts := labeledRows(append(rows, []row{
 		{"Changes your system:", changes},
 		{"Needs Administrator:", admin},
 		{"May need a restart:", restart},
 		{"Needs internet:", internet},
-	}, reviewLabelWidth, contentWidth)
+	}...), reviewLabelWidth, contentWidth)
 
 	prompt := "Press Y to run it, or Esc to go back."
 	if m.needsAdminRestart() {
