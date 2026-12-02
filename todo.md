@@ -23,7 +23,7 @@ been verified on a real machine or VM. Follow the rules in `AGENTS.md`.
 - **Language:** Go. Replaces the old C++ foundation and the earlier C#/.NET plan.
 - **TUI:** Bubble Tea v2 and Lip Gloss v2 from Charm (`charm.land/...`).
 - **Layout:** system info panel on the left, menu on the right.
-- **Menu sections:** OS Repair, Tools, Network, Logs.
+- **Menu sections:** OS Repair, Tools, Network, Logs, Updates.
 - **Platforms:** Windows (main), then macOS and Debian-based Linux (Debian,
   Ubuntu, Linux Mint, Pop!_OS, and others that use apt and dpkg).
 - **System info:** on Windows, one read-only PowerShell query of built-in
@@ -47,8 +47,8 @@ been verified on a real machine or VM. Follow the rules in `AGENTS.md`.
 │ CPU:    ...                      │ │   Tools          │
 │ GPU:    ...                      │ │   Network        │
 │ RAM:    12.1 GB / 32 GB          │ │   Logs           │
-│ Disk:   C: 210 GB free of 931 GB │ │   Quit           │
-│ Admin:  Yes                      │ │                  │
+│ Disk:   C: 210 GB free of 931 GB │ │   Updates        │
+│ Admin:  Yes                      │ │   Quit           │
 └──────────────────────────────────┘ └──────────────────┘
  ↑/↓ move   Enter select   Esc back   q quit
 ```
@@ -270,8 +270,8 @@ v0.1.1 release works on macOS and Windows, including the swap and cleanup.
   themselves to 0.1.1, and the `.old` copy was cleaned up on the next start.
 
 - `scripts/release.ps1` is the Windows version, with the same steps and checks.
-  It has not been run yet: try it on Windows with a test version such as
-  `0.0.1`, then delete `build\release\v0.0.1`.
+  It works: v0.1.2 was built with it on Windows (2026-11-27). The files on
+  GitHub match the local build's fingerprints, and a scan of all three programs (2026-12-01).
 - `scripts/release.sh 0.1.0` builds `fmos-x64.exe`, `fmos-arm64.exe`, and
   `fmos-macos` into `build/release/v0.1.0/` with `-trimpath` and
   `-ldflags "-X main.version=0.1.0"`, then writes `SHA256SUMS.txt` and a
@@ -384,6 +384,9 @@ when its output goes to a program; the runner detects and decodes it. On
 macOS, fake DISM output and fake UTF-16 SFC output (with and without a byte
 order mark, and fed one byte at a time) gave the right lines and explanations.
 
+**Later (2026-12-01):** these three checks are no longer separate menu items.
+They run together as "Scan Windows for damage" (step 14).
+
 **Tested on Windows 11 Pro 25H2 (2026-11-27, test mini PC):**
 
 - [x] Not as Administrator: choosing a check shows the review screen. Y, then
@@ -417,7 +420,7 @@ order mark, and fed one byte at a time) gave the right lines and explanations.
 Priority: the step 11 friend test found real problems that FMOS could only
 report. Steps 13 and 14 let FMOS fix them.
 
-**Built (2026-12-01), not yet tested on Windows.** After trying separate
+**Built (2026-12-01); the first Windows test passed (see below).** After trying separate
 items for each check and repair, OS Repair now has just two choices, so a
 beginner does not have to know what DISM or SFC are:
 
@@ -440,6 +443,13 @@ repair all) are explained on English Windows. Movement also works with W and
 S. On Windows, fake output from `cmd /c echo` through the real runner gave
 the right overall answer and step lines, and a failed DISM step skipped SFC.
 
+**First Windows test passed (2026-12-01):** the owner ran "Scan Windows for
+damage" and "Fix Windows files" on Windows, and both worked. That run found
+a bug, now fixed: the task screen stopped listening after the first step
+message, so even "Show network details" sat on "Waiting for output...". The
+dev version is now `0.1.3-dev`, so dev builds no longer offer the 0.1.2
+release as an update. Check off the items below as each is confirmed.
+
 To verify on Windows (the test mini PC said "The component store is
 repairable", and the step 11 friend's PC found damage):
 
@@ -459,7 +469,7 @@ repairable", and the step 11 friend's PC found damage):
 
 ### 14. [ ] Scan Windows for damage (DISM checks, then SFC check)
 
-**Built (2026-12-01), not yet tested on Windows.** "Scan Windows for damage"
+**Built (2026-12-01); the first Windows test passed (see step 13).** "Scan Windows for damage"
 runs the three read-only checks from step 12 as one action: DISM
 `/CheckHealth`, DISM `/ScanHealth`, then `sfc /verifyonly`. It always runs
 every check, so the user sees everything, and Esc stops it (the remaining
@@ -476,6 +486,8 @@ To verify on Windows:
   "Not run".
 - [ ] On a healthy PC: "All good!". On a damaged PC: the damaged checks are
   named and the summary points to the fix.
+- [ ] When finished, the output is hidden and only the result shows, with
+  [OK], [!!], and [--] markers in color. O shows and hides the output.
 
 ### 15. [ ] Disk health check (read-only)
 

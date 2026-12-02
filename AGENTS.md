@@ -30,23 +30,38 @@ The roadmap and the order of work live in `todo.md`.
 The repository contains the Go foundation (`cmd/fmos/main.go`) and the TUI
 (`internal/tui/`): a System panel with real, read-only system details
 (`internal/sysinfo/`), a session log for every run (`internal/logging/`), a
-command runner (`internal/runner/`), and a list of actions per OS
+command runner (`internal/runner/`), a list of actions per OS
 (`internal/actions/`), and an update checker (`internal/update/`, the Updates
-menu section). The actions so far: Network > Show network details, and on
-Windows, OS Repair > "Scan Windows for damage" (read-only: DISM
-`/CheckHealth`, `/ScanHealth`, then `sfc /verifyonly`) and "Fix Windows
-files" (changes the system: DISM `/RestoreHealth`, then `sfc /scannow`).
-Both need Administrator. An action runs one or more `Steps` in order. A
-read-only action runs every step; a system-changing one stops at the first
-step without a good result, because later steps depend on it. The runner turns UTF-16 output (which SFC writes)
-into normal text, and redraws progress lines in place. An action can list
-`Findings`, the sentences its program prints and what they mean, so FMOS can
-explain the result in plain English. A review screen (`internal/tui/review.go`) guards
-system-changing and admin-only actions, and "Restart FMOS as Administrator"
-exists for Windows. Tools is still a "Coming soon" placeholder. The repairs
-are the only actions that change the system. The first release, v0.1.1, is
-published on GitHub. The install guide is in the README, and the website is
-live from `docs/` (steps 9 and 10 in `todo.md`).
+menu section).
+
+The actions so far:
+
+* Network > Show network details (every OS, read-only).
+* Windows only, both needing Administrator:
+  * OS Repair > "Scan Windows for damage" (read-only): DISM `/CheckHealth`,
+    DISM `/ScanHealth`, then `sfc /verifyonly`.
+  * OS Repair > "Fix Windows files" (changes the system): DISM
+    `/RestoreHealth`, then `sfc /scannow`. These are the only actions that
+    change the system.
+
+How actions work:
+
+* An action runs one or more `Steps` in order. A read-only action runs every
+  step; a system-changing one stops at the first step without a good result,
+  because later steps depend on it. Each step is a section in the log.
+* A step can list `Findings`: the sentences its program prints, what they
+  mean, and whether that is good. FMOS uses them to explain results in plain
+  English and to give an overall verdict. When a scan or fix finishes, the
+  screen shows only the verdict and one `[OK]`/`[!!]`/`[--]` line per step;
+  `o` shows the raw output.
+* The runner turns UTF-16 output (which SFC writes) into normal text, and
+  redraws progress lines in place.
+* A review screen (`internal/tui/review.go`) guards system-changing and
+  admin-only actions, and "Restart FMOS as Administrator" exists for Windows.
+
+Tools is still a "Coming soon" placeholder. The latest release is v0.1.2, and
+development builds report `0.1.3-dev`. The install guide is in the README,
+and the website is live from `docs/` (steps 9 and 10 in `todo.md`).
 
 ### Planned interface
 
@@ -56,8 +71,8 @@ live from `docs/` (steps 9 and 10 in `todo.md`).
 │ CPU:    ...                      │ │   Tools          │
 │ GPU:    ...                      │ │   Network        │
 │ RAM:    12.1 GB / 32 GB          │ │   Logs           │
-│ Disk:   C: 210 GB free of 931 GB │ │   Quit           │
-│ Admin:  Yes                      │ │                  │
+│ Disk:   C: 210 GB free of 931 GB │ │   Updates        │
+│ Admin:  Yes                      │ │   Quit           │
 └──────────────────────────────────┘ └──────────────────┘
  ↑/↓ move   Enter select   Esc back   q quit
 ```
@@ -67,12 +82,14 @@ live from `docs/` (steps 9 and 10 in `todo.md`).
   and Linux it comes from `fastfetch --format json`. It loads in the background,
   and anything it cannot read shows as "Unknown" with a plain-English reason.
 * **Menu (right):** feature sections. Selecting one shows its actions.
-  * **OS Repair:** on Windows, SFC, DISM, and read-only disk checks.
+  * **OS Repair:** on Windows, a scan and a fix for Windows' files (DISM and
+    SFC), and later read-only disk checks.
   * **Tools:** installing software (winget), driver checks and updates,
     Microsoft Store updates, and Microsoft Defender scans.
   * **Network:** connection type and link speed, speed and latency checks,
     devices on the local network, and which apps are using the network.
-  * **Logs:** view this session's logs and earlier ones.
+  * **Logs:** open the logs folder (viewing logs inside FMOS comes later).
+  * **Updates:** check for a newer FMOS and install it when the user chooses.
 
 Start simple. Show basic information first. Deeper features come later.
 
@@ -393,8 +410,10 @@ go run ./cmd/fmos
 
 Build output goes in the ignored `build/` folder, in two separate places:
 
-* `build/dev/`: development builds from the commands below (version `0.1.0-dev`).
-  Never upload these.
+* `build/dev/`: development builds from the commands below. They report the
+  next release's version with `-dev` (set in `cmd/fmos/main.go`, for example
+  `0.1.3-dev` while building toward 0.1.3), which counts as older than that
+  release. Never upload these.
 * `build/release/vX.Y.Z/`: release builds, made only by `scripts/release.sh X.Y.Z`
   (macOS/Linux) or `scripts/release.ps1 X.Y.Z` (Windows). The scripts build from
   committed code with `-trimpath` and the release version, write

@@ -104,7 +104,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.logErr = err
 			}
 		}
-	case outputLineMsg, taskDoneMsg, tickMsg:
+	case outputLineMsg, stepStartedMsg, stepDoneMsg, taskDoneMsg, tickMsg:
 		return m.updateTask(msg)
 	case updateCheckedMsg, updateInstalledMsg, cleanUpMsg:
 		return m.updateUpdates(msg)

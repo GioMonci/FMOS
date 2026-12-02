@@ -19,7 +19,9 @@ Never add an unexplained or automatically destructive system command.
 ## Development builds
 
 Go can build FMOS for every supported computer from one machine. Development
-builds go in `build/dev/` and report the version `0.1.0-dev`. From macOS or Linux:
+builds go in `build/dev/` and report the next release's version with `-dev`,
+such as `0.1.3-dev` while working toward 0.1.3 (set in `cmd/fmos/main.go`).
+From macOS or Linux:
 
 ```bash
 CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -o build/dev/fmos-x64.exe ./cmd/fmos
@@ -55,6 +57,8 @@ Windows. Both do the same steps and checks, and make the same files.
    the last release. FMOS only offers an update when the number goes up.
    - Small fixes: `0.1.0` → `0.1.1`
    - New features: `0.1.1` → `0.2.0`
+   - Usually it is the version in `cmd/fmos/main.go` without `-dev`. You do
+     not need to change that file: the script sets the version itself.
 
 3. **Run the script** from the `FMOS` folder.
 
@@ -98,6 +102,11 @@ Windows. Both do the same steps and checks, and make the same files.
 
 6. **Check it.** Open a development build's **Updates** screen. It should offer
    the new version, because `0.1.0-dev` counts as older than `0.1.0`.
+
+7. **Start the next version.** Set `version` in `cmd/fmos/main.go` to the next
+   version with `-dev` (after releasing 0.1.0, `0.1.1-dev`) and commit it.
+   Otherwise development builds keep offering the release you just made as
+   an update.
 
 Keep the file names exactly as the script makes them. The updater and the
 website's download links look for those names in every release.

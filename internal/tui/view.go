@@ -29,6 +29,7 @@ var (
 	selectedStyle = lipgloss.NewStyle().Bold(true).Reverse(true)
 	mutedStyle    = lipgloss.NewStyle().Foreground(lipgloss.BrightBlack)
 	warningStyle  = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Red)
+	goodStyle     = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Green)
 )
 
 // labelWidth fits the longest System panel label ("Uptime:") plus a space.

@@ -26,6 +26,7 @@ type task struct {
 	step     int                // index of the step running, or the last one that ran
 	results  []runner.Result    // one for each step that ran, in order
 	done     bool               // true once every step that will run has ended
+	showRaw  bool               // show the programs' output under a finished result
 	scrollUp int                // lines scrolled up from the newest output
 	notice   string             // short message, such as "Stopping..."
 }
@@ -197,6 +198,11 @@ func (m model) handleTaskKey(key string) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "esc":
 		m.screen = sectionScreen
+	case "o":
+		if t.action.HasFindings() {
+			t.showRaw = !t.showRaw
+			t.scrollUp = 0
+		}
 	case "up", "k", "w":
 		t.scrollUp++
 	case "down", "j", "s":
@@ -217,8 +223,23 @@ func (m model) handleTaskKey(key string) (tea.Model, tea.Cmd) {
 // renderTask draws the full-width screen for a running or finished action.
 func (m model) renderTask(width int) string {
 	contentWidth := width - panelStyle.GetHorizontalFrameSize()
-	body := m.statusBlock(width) + "\n\n" + m.visibleOutput(contentWidth)
+	body := m.statusBlock(width) + "\n\n"
+	if m.task.hidesOutput() {
+		body += mutedStyle.Render("Press O to see what each program printed. " +
+			"It is also in this session's log.")
+	} else {
+		body += m.visibleOutput(contentWidth)
+	}
 	return panel(m.task.action.Name, body, width, 0)
+}
+
+// hidesOutput reports whether the screen shows only the result. Once an
+// action that can explain its results has finished, the programs' output is
+// hidden, so the result is the first thing the user reads. Actions without
+// Findings, such as network details, always show their output, because the
+// output is the result.
+func (t *task) hidesOutput() bool {
+	return t.done && t.action.HasFindings() && !t.showRaw
 }
 
 // statusBlock is the task's status text, wrapped to fit inside the panel.
@@ -264,19 +285,21 @@ func (m model) finishedStatus() string {
 	lines := []string{t.overallSummary()}
 	if t.action.HasFindings() {
 		if t.allGood() {
-			lines = append(lines, t.action.AllGood)
+			lines = append(lines, goodStyle.Render(t.action.AllGood))
 		} else {
-			lines = append(lines, t.action.NotAllGood)
+			lines = append(lines, warningStyle.Render(t.action.NotAllGood))
 		}
+		lines = append(lines, "")
 	}
 	if len(t.action.Steps) == 1 {
 		if meaning := t.action.Steps[0].Meaning(t.results[0]); meaning != "" {
 			lines = append(lines, meaning)
 		}
 	} else {
-		for i, step := range t.action.Steps {
-			lines = append(lines, "- "+step.Name+": "+t.stepResult(i))
+		for i := range t.action.Steps {
+			lines = append(lines, t.stepLine(i))
 		}
+		lines = append(lines, "")
 	}
 	last := t.results[len(t.results)-1]
 	if !t.action.HasFindings() && last.Outcome == runner.Finished && t.action.MayNeedRestart {
@@ -286,7 +309,7 @@ func (m model) finishedStatus() string {
 	if m.logsAvailable() {
 		lines = append(lines, "The full output is in this session's log (Logs > Open logs folder).")
 	}
-	return strings.Join(lines, "\n")
+	return strings.TrimRight(strings.Join(lines, "\n"), "\n")
 }
 
 // overallSummary says how the whole action ended and how long it took.
@@ -302,6 +325,21 @@ func (t *task) overallSummary() string {
 		return "Stopped after " + formatElapsed(total) + ", as you asked."
 	}
 	return "Finished in " + formatElapsed(total) + "."
+}
+
+// stepLine is one step's result, marked so it does not rely on color alone:
+// [OK] for a good result, [!!] for anything that needs attention, and [--]
+// for a step that did not run.
+func (t *task) stepLine(step int) string {
+	text := t.action.Steps[step].Name + ": " + t.stepResult(step)
+	switch {
+	case step >= len(t.results):
+		return mutedStyle.Render("[--] " + text)
+	case t.action.Steps[step].Good(t.results[step]):
+		return goodStyle.Render("[OK]") + " " + text
+	default:
+		return warningStyle.Render("[!!]") + " " + text
+	}
 }
 
 // stepResult explains in one line what a step found, or why it did not run.
@@ -397,6 +435,14 @@ func (m model) taskKeyHints() string {
 		return "please wait until it finishes"
 	case !t.done:
 		return "esc stop"
+	case t.hidesOutput():
+		return "o show output • esc back • q quit"
+	case t.action.HasFindings() && len(t.lines) > m.outputHeight():
+		start, end := m.outputRange()
+		return fmt.Sprintf("↑/↓ or w/s scroll (lines %d–%d of %d) • o hide output • esc back • q quit",
+			start+1, end, len(t.lines))
+	case t.action.HasFindings():
+		return "o hide output • esc back • q quit"
 	case len(t.lines) > m.outputHeight():
 		start, end := m.outputRange()
 		return fmt.Sprintf("↑/↓ or w/s scroll (lines %d–%d of %d) • esc back • q quit",

@@ -227,6 +227,7 @@ can use right now.
 | `↑` `↓` (or `w` `s`, or `k` `j`) | Move through a list, or scroll an action's output |
 | `Enter` | Open a section, or run the selected action |
 | `Esc` | Go back. While a read-only action runs, stop it |
+| `o` | After a scan or fix, show or hide what each program printed |
 | `PgUp` `PgDn` `Home` `End` | Jump through an action's output |
 | `q` | Quit (not while an action or update is running) |
 
@@ -331,17 +332,25 @@ finishes: FMOS will not quit while a repair runs, because stopping halfway
 could leave Windows worse off.
 
 The screen shows which step is running and its progress. When it is done,
-FMOS gives one overall answer and a line for each step:
+FMOS clears the programs' output from the screen and shows only the result:
+one overall answer, then a line for each step. **[OK]** (green) means that
+step found nothing wrong, **[!!]** (red) means it needs attention, and
+**[--]** means it did not run:
 
 ```text
 Finished in 12m 40s.
-All good! None of the three checks found damaged Windows files, so there is
-nothing to fix.
-- DISM quick check: Windows has not recorded any damage in its repair files.
-- DISM full scan: No damage found in Windows' repair files.
-- SFC check: No damaged system files found.
+Something needs attention (see each check below). FMOS did not change
+anything. If a check found damage, choose "Fix Windows files" next.
+
+[OK] DISM quick check: Windows has not recorded any damage in its repair files.
+[!!] DISM full scan: Found damage in Windows' repair files. "Fix Windows files" can repair it.
+[OK] SFC check: No damaged system files found.
+
 The full output is in this session's log (Logs > Open logs folder).
 ```
+
+Press **O** to show or hide what each program printed. It is always saved in
+the log too.
 
 FMOS never claims Windows is fixed unless the tools report it, and it never
 starts a repair by itself.
@@ -432,7 +441,9 @@ fine: FMOS says it could not check, and carries on.
   full path, never through a command shell, and shows each command before you run it.
 - **It only goes online to check for updates.** The check is a normal web
   request to GitHub that includes FMOS's version number. FMOS sends no
-  information about your computer, and has no tracking.
+  information about your computer, and has no tracking. The only other
+  download is when you run **Fix Windows files**: Windows' own DISM tool
+  downloads good copies of damaged files from Microsoft's Windows Update.
 - **Your logs stay on your computer.** They include details such as your user
   name, so only share them with people you trust.
 
@@ -462,12 +473,15 @@ xcode-select --install    # installs Git; skip it if "git --version" already wor
 brew install go
 ```
 
-**Ubuntu:**
+**Debian-based Linux (Ubuntu, Debian, Linux Mint):**
 
 ```bash
 sudo apt install git
-sudo snap install go --classic    # Ubuntu's own "golang" package is too old
+sudo snap install go --classic    # the apt "golang" package is too old
 ```
+
+Plain Debian does not come with snap. Install it first with
+`sudo apt install snapd`, or download Go from [go.dev](https://go.dev/dl/).
 
 Check that it worked. This should print `go1.27` or newer:
 
@@ -488,7 +502,7 @@ git clone https://github.com/GioMonci/FMOS.git
 cd FMOS
 ```
 
-**macOS or Ubuntu:**
+**macOS or Linux:**
 
 ```bash
 cd ~
@@ -512,7 +526,7 @@ $env:GOARCH = "arm64"; go build -o build/dev/fmos-arm64.exe ./cmd/fmos
 Remove-Item Env:CGO_ENABLED, Env:GOARCH
 ```
 
-**macOS or Ubuntu:**
+**macOS or Linux:**
 
 ```bash
 CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -o build/dev/fmos-macos ./cmd/fmos
@@ -528,7 +542,7 @@ The macOS file is for Apple Silicon Macs (M1 and newer).
 | Windows on Intel or AMD | `.\build\dev\fmos-x64.exe` |
 | Windows on ARM | `.\build\dev\fmos-arm64.exe` |
 | macOS | `./build/dev/fmos-macos` |
-| Ubuntu | `./build/dev/fmos-linux` |
+| Linux | `./build/dev/fmos-linux` |
 
 On Windows you can also double-click the file in the `build\dev` folder.
 
@@ -539,15 +553,15 @@ never get mixed up:
 
 | Folder | Made by | Version shown | What it is for |
 | --- | --- | --- | --- |
-| `build/dev/` | The build commands above | `0.1.0-dev` | Trying out changes on your own computer |
-| `build/release/v0.1.0/` | `scripts/release.sh 0.1.0` (Mac) or `scripts\release.ps1 0.1.0` (Windows) | `0.1.0` | Uploading to GitHub Releases, and nothing else |
+| `build/dev/` | The build commands above | The next release with `-dev`, such as `0.1.3-dev` | Trying out changes on your own computer |
+| `build/release/v0.1.3/` | `scripts/release.sh 0.1.3` (Mac) or `scripts\release.ps1 0.1.3` (Windows) | `0.1.3` | Uploading to GitHub Releases, and nothing else |
 
 Release builds have the same file names as development builds, because the
 updater and the download links look for those exact names. To tell them apart:
 
 - **The folder.** Only upload files from a `build/release/vX.Y.Z/` folder.
 - **The version.** Run the program with `--version`. Release builds say
-  `FMOS 0.1.0`; development builds say `FMOS 0.1.0-dev`.
+  `FMOS 0.1.3`; development builds say `FMOS 0.1.3-dev`.
 - **The fingerprint.** `SHA256SUMS.txt` in the release folder lists each
   file's fingerprint, and the release script prints the first few characters.
 

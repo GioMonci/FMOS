@@ -45,6 +45,7 @@
           <div>
             <h2>Using FMOS</h2>
             <ul>
+              <li><a href="#scan-or-fix">Should I scan or fix?</a></li>
               <li><a href="#administrator">FMOS asks for Administrator permissions</a></li>
               <li><a href="#updating">How do I update FMOS?</a></li>
               <li><a href="#logs">How do I send my log to someone helping me?</a></li>
@@ -182,6 +183,32 @@ xattr -c fmos-macos      # remove the "downloaded from the internet" block
       <div class="wrap">
         <h2>Using FMOS</h2>
 
+        <div class="qa" id="scan-or-fix">
+          <h3>Should I scan or fix?</h3>
+          <p>
+            OS Repair has two choices. Both use Windows' own tools (DISM and SFC).
+          </p>
+          <ul>
+            <li>
+              <b>Scan Windows for damage</b> checks Windows' files and changes
+              nothing. It takes about 5 to 20 minutes. If it says
+              <b>All good!</b>, there is nothing to fix.
+            </li>
+            <li>
+              <b>Fix Windows files</b> repairs damaged Windows files. It needs
+              internet, takes about 20 to 60 minutes, and cannot be stopped
+              once it starts. It may sit at the same percentage for a long
+              time; that is normal.
+            </li>
+          </ul>
+          <p>
+            Start with the scan. If it finds damage, it tells you to run the
+            fix. If you already know something is broken, or someone helping
+            you asks, go straight to the fix. Afterwards, restart your computer
+            and scan again to confirm.
+          </p>
+        </div>
+
         <div class="qa" id="administrator">
           <h3>FMOS asks for Administrator permissions</h3>
           <p>
@@ -189,7 +216,7 @@ xattr -c fmos-macos      # remove the "downloaded from the internet" block
             Administrator permissions. Other features do not.
           </p>
           <p>
-            When a check or repair needs them, its review screen explains why and offers
+            When the scan or fix needs them, its review screen explains why and offers
             to restart FMOS as Administrator, but only if you press
             <kbd>Y</kbd>. Windows then dims the screen and asks:
           </p>
@@ -285,8 +312,8 @@ xattr -c fmos-macos      # remove the "downloaded from the internet" block
               Nothing happens until you press <kbd>Y</kbd>.
             </li>
             <li>
-              <b>It uses Windows' own tools,</b> such as SFC, DISM, and
-              Microsoft Defender, instead of reinventing them.
+              <b>It uses Windows' own tools,</b> such as SFC and DISM,
+              instead of reinventing them.
             </li>
             <li>
               <b>No surprise Administrator prompts.</b> FMOS only asks for
@@ -313,7 +340,9 @@ xattr -c fmos-macos      # remove the "downloaded from the internet" block
           <h3>Does FMOS collect my information?</h3>
           <p>
             No. FMOS only goes online to check for updates, and sends nothing
-            about your computer. There is no tracking. Your logs stay on your
+            about your computer. There is no tracking. When you run
+            <b>Fix Windows files</b>, Windows' own DISM tool also downloads
+            good copies of damaged files from Microsoft's Windows Update. Your logs stay on your
             computer, and sharing one is always your choice.
           </p>
         </div>

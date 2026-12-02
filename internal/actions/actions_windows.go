@@ -12,11 +12,8 @@ func all() []Action {
 			ID:      "scan-windows",
 			Section: "os-repair",
 			Name:    "Scan Windows for damage",
-			Description: "Checks Windows' files for damage with three of Windows' own " +
-				"checks: a quick DISM check and a full DISM scan of Windows' repair " +
-				"files (the component store), then an SFC check of the system files " +
-				"your computer is running. Takes about 5 to 20 minutes. It does not " +
-				"repair or change anything, and you can stop it with Esc.",
+			Description: "Checks Windows' files for damage. Changes nothing. Takes " +
+				"about 5 to 20 minutes, and Esc stops it.",
 			Steps: []Step{
 				{
 					Name:     "DISM quick check",
@@ -48,13 +45,9 @@ func all() []Action {
 			ID:      "fix-windows",
 			Section: "os-repair",
 			Name:    "Fix Windows files",
-			Description: "Repairs damaged Windows files with Windows' own tools. First " +
-				"DISM repairs Windows' repair files (the component store), downloading " +
-				"good copies from Windows Update, so it needs internet. Then SFC " +
-				"replaces damaged system files with good copies from that store. Takes " +
-				"about 20 to 60 minutes, and DISM can sit at the same percentage for a " +
-				"long time. That is normal. It cannot be stopped halfway. If DISM does " +
-				"not succeed, FMOS does not run SFC, because SFC needs DISM's good copies.",
+			Description: "Repairs damaged Windows files with Windows' own tools. Needs " +
+				"internet. Takes about 20 to 60 minutes and cannot be stopped halfway. " +
+				"It may sit at the same percentage for a long time; that is normal.",
 			Steps: []Step{
 				{
 					Name:     "DISM repair",
