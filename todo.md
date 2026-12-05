@@ -25,51 +25,6 @@ then move the step to `done.md` with a short summary.
 
 ## Phase 3: Windows OS Repair
 
-### 13. [ ] Fix Windows files (DISM RestoreHealth, then SFC /scannow)
-
-**Built (2026-12-01); first Windows run worked.** OS Repair has two choices:
-"Scan Windows for damage" (step 14) and "Fix Windows files", which runs
-`Dism.exe /Online /English /Cleanup-Image /RestoreHealth`, then
-`sfc /scannow`. It uses the review screen (Y), cannot be stopped, needs a
-working log, and skips SFC unless DISM reports success. Failure Findings are
-checked before success ones.
-
-To verify on Windows (the test mini PC said "The component store is
-repairable", and the step 11 friend's PC found damage):
-
-- [ ] Not as Administrator: Y restarts FMOS as Administrator on the review
-  screen, and nothing runs until Y there.
-- [ ] The review screen lists both commands, and says it needs internet and
-  may need a restart.
-- [ ] Esc and q do not stop it while it runs; the "Please wait" note shows.
-- [ ] The screen shows "Step 1 of 2" then "Step 2 of 2", and DISM's progress
-  bar updates in place, including the long pause near 62.3%.
-- [ ] On the test mini PC: both steps succeed, and the scan afterwards says
-  "All good!".
-- [ ] Offline: DISM ends with the "could not get the good copies"
-  explanation, SFC shows "Not run", and the summary is not a success.
-- [ ] The log has a section for each step (command, exit code, Result line),
-  and a "Not run" section for a skipped step.
-
-### 14. [ ] Scan Windows for damage (DISM checks, then SFC check)
-
-**Built (2026-12-01); first Windows run worked.** Runs DISM `/CheckHealth`,
-DISM `/ScanHealth`, then `sfc /verifyonly` as one read-only action. It always
-runs every check, and Esc stops it. It says "All good!" only when every check
-gives a known healthy result; otherwise it points to "Fix Windows files".
-
-To verify on Windows:
-
-- [ ] Already Administrator: it starts right away (read-only, no review).
-- [ ] The screen shows "Step N of 3", and both progress styles (DISM's bar
-  and SFC's "Verification N% complete") update in place.
-- [ ] Esc during step 2 stops it; the summary says "Stopped", and step 3 is
-  "Not run".
-- [ ] On a healthy PC: "All good!". On a damaged PC: the damaged checks are
-  named and the summary points to the fix.
-- [ ] When finished, the output is hidden and only the result shows, with
-  [OK], [!!], and [--] markers in color. O shows and hides the output.
-
 ### 15. [ ] Disk health check (read-only)
 
 - Show basic drive health (for example `Get-PhysicalDisk` HealthStatus).

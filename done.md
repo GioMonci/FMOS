@@ -87,3 +87,14 @@ priority.
 through `Findings`. Progress bars update in place, and the UTF-16 output is
 decoded. Checked on Windows 11 Pro 25H2 on 2026-11-27. On 2026-12-01 the
 three checks were merged into "Scan Windows for damage" (step 14).
+
+### 13. Fix Windows files (DISM RestoreHealth, then SFC /scannow)
+Runs `Dism.exe /Online /English /Cleanup-Image /RestoreHealth`, then
+`sfc /scannow`, after the review screen and Y. It cannot be stopped, and it
+skips SFC unless DISM succeeds. Every checklist item passed on Windows on
+2026-12-05: the Administrator restart, offline failure, and the log sections.
+
+### 14. Scan Windows for damage (DISM checks, then SFC check)
+Read-only: DISM `/CheckHealth`, DISM `/ScanHealth`, then `sfc /verifyonly`.
+Esc stops it, and it says "All good!" only when every check is healthy.
+Every checklist item passed on Windows on 2026-12-05, on healthy and damaged PCs.
