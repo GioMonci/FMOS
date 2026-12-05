@@ -29,8 +29,8 @@ first.
    asking the user first.
 5. **Other systems:** if the action has no equivalent there, do not invent
    one. The section must say "Not available on ... yet".
-6. **Docs:** update `README.md` (what it does, when to use it, systems, admin,
-   example, expected result, risks), and note in the `todo.md` step what was
+6. **Docs:** add a row to the README's "What FMOS can do" table (see
+   `.claude/docs/writing.md`; keep the README short), and note in the `todo.md` step what was
    built and what is left to verify.
 7. **Check:** run the `check` skill. Then tell the user exactly what to verify
    on a real Windows machine; do not check off the todo item yourself.

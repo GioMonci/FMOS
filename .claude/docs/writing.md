@@ -51,9 +51,11 @@ session's log (Logs > Open logs folder).
   `index.html` that picks the right download.
 - When install or update steps change, update both the README and the website
   (`index.html` for the short steps, `help.html` for the rest).
-- For a new feature, document: what it does, when to use it, which systems
-  support it, whether it needs admin, an example, the expected result, and
-  the risks.
+- Keep the README short and general. A new feature gets one row in the
+  "What FMOS can do" table (what it does, which systems), plus a sentence in
+  "Using FMOS" only if users need to know when to pick it. Admin, risks, and
+  the exact command are shown on FMOS's own screens, so the README does not
+  repeat them per feature.
 - Keep commands copy-pasteable. Prefer PowerShell examples; use Bash only for
   macOS, Linux, or Unix development topics.
 

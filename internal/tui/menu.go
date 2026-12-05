@@ -17,7 +17,8 @@ var menuItems = []menuItem{
 		description: "Check and repair system files and disks.",
 		intro: "Start with the scan. It changes nothing, and if it finds damage, " +
 			"FMOS tells you to run the fix. If you already know something is " +
-			"broken, you can go straight to the fix.",
+			"broken, you can go straight to the fix. The drive checks only read, " +
+			"and fix nothing.",
 	},
 	{
 		id:          "tools",

@@ -74,6 +74,40 @@ func all() []Action {
 				"the person helping you.",
 		},
 		{
+			ID:      "drive-health",
+			Section: "os-repair",
+			Name:    "Check drive health",
+			Description: "Asks Windows whether your drives (hard drives and SSDs) " +
+				"report any hardware problems. Changes nothing, and takes a few seconds.",
+			Steps: []Step{{
+				Name:     "Drive health",
+				Program:  powerShell(),
+				Args:     []string{"-NoProfile", "-NonInteractive", "-Command", driveHealthScript},
+				Findings: driveHealthFindings(),
+			}},
+			AllGood: "All good! Every drive reports that it is healthy.",
+			NotAllGood: "Something needs attention (see below). FMOS did not " +
+				"change anything.",
+		},
+		{
+			ID:      "scan-drive",
+			Section: "os-repair",
+			Name:    "Scan drive " + systemDrive() + " for errors",
+			Description: "Checks drive " + systemDrive() + " (where Windows is) for " +
+				"file system errors, such as damaged folders or lost space. Only " +
+				"reads, and fixes nothing. Takes about 1 to 15 minutes, and Esc stops it.",
+			Steps: []Step{{
+				Name:     "CHKDSK scan",
+				Program:  system32("chkdsk.exe"),
+				Args:     []string{systemDrive()},
+				Findings: chkdskFindings(),
+			}},
+			NeedsAdmin: true,
+			AllGood:    "All good! Drive " + systemDrive() + " has no file system errors.",
+			NotAllGood: "Something needs attention (see below). FMOS did not " +
+				"change anything.",
+		},
+		{
 			ID:      "network-details",
 			Section: "network",
 			Name:    "Show network details",
@@ -209,6 +243,109 @@ func restoreHealthFindings() []Finding {
 			Good:    true,
 		},
 	}
+}
+
+// driveHealthScript lists each physical drive with the health Windows reports
+// for it, then ends with one "FMOS result:" line that driveHealthFindings
+// reads. FMOS writes that line itself, so the Findings do not depend on how
+// PowerShell formats its output.
+const driveHealthScript = `$ErrorActionPreference = 'Stop'
+$disks = @(Get-PhysicalDisk | Sort-Object DeviceId)
+foreach ($d in $disks) {
+  '{0}: {1}, {2} GB, health {3}, status {4}' -f $d.FriendlyName, $d.MediaType, [math]::Round($d.Size / 1GB), $d.HealthStatus, ($d.OperationalStatus -join ', ')
+}
+$health = @($disks | ForEach-Object { [string]$_.HealthStatus })
+if ($disks.Count -eq 0) { 'FMOS result: no drives found' }
+elseif ($health -contains 'Unhealthy') { 'FMOS result: a drive is failing' }
+elseif ($health -contains 'Warning') { 'FMOS result: a drive has a warning' }
+elseif (@($health | Where-Object { $_ -ne 'Healthy' }).Count -gt 0) { 'FMOS result: a drive has unknown health' }
+else { 'FMOS result: all drives healthy' }`
+
+// driveHealthFindings lists the "FMOS result:" lines driveHealthScript
+// prints, worst first.
+func driveHealthFindings() []Finding {
+	return []Finding{
+		{
+			Phrase: "FMOS result: a drive is failing",
+			Meaning: "A drive reports that it is failing. Back up your important " +
+				"files right away, then ask the person helping you about replacing " +
+				"the drive. Repair tools cannot fix a failing drive.",
+		},
+		{
+			Phrase: "FMOS result: a drive has a warning",
+			Meaning: "A drive reports a warning, which can be an early sign of " +
+				"failure. Back up your important files soon, and ask the person " +
+				"helping you to look at this session's log.",
+		},
+		{
+			Phrase: "FMOS result: a drive has unknown health",
+			Meaning: "Windows does not know the health of at least one drive. This " +
+				"is common for USB drives and some RAID setups, and is not a sign of " +
+				"a problem by itself.",
+		},
+		{
+			Phrase:  "FMOS result: no drives found",
+			Meaning: "Windows did not list any drives, so FMOS could not check them.",
+		},
+		{
+			Phrase:  "FMOS result: all drives healthy",
+			Meaning: "Every drive reports that it is healthy.",
+			Good:    true,
+		},
+	}
+}
+
+// chkdskFindings lists what a read-only "chkdsk <drive>:" can report.
+// CHKDSK has no option for English output, so on other Windows languages
+// none of these match, and FMOS says it could not tell what was found.
+func chkdskFindings() []Finding {
+	problems := "Found file system errors on drive " + systemDrive() + ". FMOS " +
+		"did not fix them. Windows fixes them with \"chkdsk " + systemDrive() +
+		" /f\", which, for the drive Windows is on, runs at the next restart " +
+		"before Windows starts. It can take a long time, and it may move " +
+		"damaged files to a hidden folder. Back up your important files first, " +
+		"and ask the person helping you before running it."
+	return []Finding{
+		{
+			Phrase:  "found problems",
+			Meaning: problems,
+		},
+		{
+			Phrase:  "cannot continue in read-only mode",
+			Meaning: problems,
+		},
+		{
+			Phrase:  "Access Denied",
+			Meaning: "CHKDSK needs Administrator permissions. Restart FMOS as Administrator and try again.",
+		},
+		{
+			Phrase: "Cannot open volume",
+			Meaning: "CHKDSK could not open the drive, maybe because another " +
+				"program is using it. Restart your computer and try again.",
+		},
+		{
+			Phrase:  "found no problems",
+			Meaning: "No file system errors found.",
+			Good:    true,
+		},
+	}
+}
+
+// systemDrive returns the drive Windows is on, such as "C:".
+func systemDrive() string {
+	windowsFolder, err := platform.WindowsFolder()
+	if err != nil {
+		return "C:"
+	}
+	if drive := filepath.VolumeName(windowsFolder); drive != "" {
+		return drive
+	}
+	return "C:"
+}
+
+// powerShell returns the full path of the built-in Windows PowerShell.
+func powerShell() string {
+	return system32(filepath.Join("WindowsPowerShell", "v1.0", "powershell.exe"))
 }
 
 // system32 returns the full path of a built-in Windows tool. If the Windows

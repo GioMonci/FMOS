@@ -202,6 +202,11 @@ xattr -c fmos-macos      # remove the "downloaded from the internet" block
             </li>
           </ul>
           <p>
+            OS Repair also has two drive checks that only read:
+            <b>Check drive health</b> (a few seconds) and
+            <b>Scan drive C: for errors</b> (up to about 15 minutes).
+          </p>
+          <p>
             Start with the scan. If it finds damage, it tells you to run the
             fix. If you already know something is broken, or someone helping
             you asks, go straight to the fix. Afterwards, restart your computer
@@ -212,8 +217,8 @@ xattr -c fmos-macos      # remove the "downloaded from the internet" block
         <div class="qa" id="administrator">
           <h3>FMOS asks for Administrator permissions</h3>
           <p>
-            The Windows scan and fix in OS Repair (SFC and DISM) need
-            Administrator permissions. Other features do not.
+            The Windows scan and fix in OS Repair (SFC and DISM) and the drive
+            scan (CHKDSK) need Administrator permissions. Other features do not.
           </p>
           <p>
             When the scan or fix needs them, its review screen explains why and offers

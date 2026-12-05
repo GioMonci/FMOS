@@ -27,10 +27,33 @@ then move the step to `done.md` with a short summary.
 
 ### 15. [ ] Disk health check (read-only)
 
-- Show basic drive health (for example `Get-PhysicalDisk` HealthStatus).
-- Offer a read-only `chkdsk <drive>:` scan with no `/f` or `/r`.
-- If problems are found, explain what `chkdsk /f` would do (it may schedule a
-  check at restart). Do not run it in this step.
+**Built (2026-12-05).** OS Repair has two new read-only choices: "Check drive
+health" (a fixed `Get-PhysicalDisk` PowerShell script that ends with its own
+"FMOS result:" line, no admin) and "Scan drive C: for errors" (`chkdsk C:`
+with no `/f` or `/r`, on whichever drive Windows is on, needs admin, Esc
+stops it). If the scan finds errors, it explains what `chkdsk /f` would do,
+and does not run it. The health script was run on the dev PC (two healthy
+SSDs), and the "Access Denied" message without admin matched.
+
+The CHKDSK Findings ("found no problems", "found problems", "cannot continue
+in read-only mode", "Cannot open volume") come from memory, not captured
+output. Check them against real runs and save the output.
+
+To verify on Windows:
+
+- [ ] Drive health starts right away without admin, lists each drive, and
+  says "All good!" on a healthy PC.
+- [ ] Not as Administrator: the drive scan offers the restart as
+  Administrator, and nothing runs until Y there.
+- [ ] As Administrator: the scan starts right away, shows its progress, and
+  on a healthy PC says "All good! Drive C: has no file system errors."
+- [ ] Esc stops the scan; the summary says "Stopped".
+- [ ] The log has a section for each run, with the command, exit code, and
+  Result line.
+- [ ] If any PC shows errors (or a drive reports a warning): the explanation
+  shows, and nothing is fixed. Save that output so its wording can be checked.
+
+Later: let the user pick another drive (D: and so on) to scan.
 
 ## Phase 4: Windows Tools
 
