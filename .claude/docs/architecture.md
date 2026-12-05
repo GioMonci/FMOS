@@ -1,0 +1,114 @@
+# Architecture
+
+How FMOS fits together. What is built so far is in `done.md`, and what comes
+next is in `todo.md`.
+
+## The idea
+
+FMOS is a menu of tools that already exist (`sfc`, `DISM`, `winget`,
+Microsoft Defender, `fastfetch`). It runs them, shows the results clearly,
+logs what happened, and explains it in plain English. It does not reimplement
+them.
+
+```text
+┌─ System ─────────────────────────┐ ┌─ Menu ───────────┐
+│ OS:     Windows 11 Pro 24H2      │ │ > OS Repair      │
+│ CPU:    ...                      │ │   Tools          │
+│ GPU:    ...                      │ │   Network        │
+│ RAM:    12.1 GB / 32 GB          │ │   Logs           │
+│ Disk:   C: 210 GB free of 931 GB │ │   Updates        │
+│ Admin:  Yes                      │ │   Quit           │
+└──────────────────────────────────┘ └──────────────────┘
+ ↑/↓ move   Enter select   Esc back   q quit
+```
+
+Menu sections: **OS Repair** (DISM/SFC scan and fix, later disk checks),
+**Tools** (winget, drivers, Store updates, Defender, Monitor PC), **Network**
+(connection, speed, local devices, per-app usage), **Logs** (open the logs
+folder), **Updates** (check for and install a newer FMOS).
+
+## Folders
+
+```text
+cmd/fmos/           main: opens the TUI, handles --help, --version, --open <id>
+internal/
+  tui/              Bubble Tea screens: menu, section, review, task, updates
+  sysinfo/          System panel data (PowerShell query on Windows, fastfetch elsewhere)
+  actions/          What FMOS can run, one list per OS (actions_windows.go, ...)
+  runner/           Runs a program by full path, streams output, reports how it ended
+  update/           Checks GitHub for a newer release, installs it when asked
+  logging/          One session log per run, in the user's app-data folder
+  platform/         Admin detection, restart as Administrator, opening folders
+docs/               GitHub Pages website only (index.html, help.html, style.css)
+scripts/            release.sh and release.ps1
+.claude/            AI instructions: docs/ (reference) and skills/ (workflows)
+build/              ignored: build/dev/ and build/release/vX.Y.Z/
+```
+
+Create a new package only when a feature needs it.
+
+## Actions
+
+Everything FMOS can run is an `actions.Action` in `internal/actions/`
+(`actions.go` holds the types, `actions_<os>.go` the list). It is a plain
+list of structs, not a plugin system.
+
+- An action has an `ID` (stable, used by `fmos --open <id>`), a `Section`, a
+  `Name`, a plain-English `Description`, and flags: `NeedsAdmin`,
+  `ChangesSystem`, `MayNeedRestart`, `NeedsInternet`.
+- It runs one or more `Steps` in order. Each step is a program (full path) and
+  its arguments, and is its own section in the log.
+- A step can list `Findings`: sentences its program prints, what they mean,
+  and whether that is good. FMOS uses them for the overall verdict
+  (`AllGood` / `NotAllGood`). Output FMOS cannot explain is never called good.
+- A read-only action runs every step. A system-changing action stops at the
+  first step without a good result (`ContinueAfter`), because later steps
+  depend on it. Skipped steps are shown and logged as "Not run".
+- `NeedsReview`: system-changing actions, and admin actions when FMOS is not
+  admin, go through the review screen first. Other actions start right away.
+
+## Screens and flow
+
+`internal/tui/tui.go` holds the model and the screens: menu, section, review
+(`review.go`), task (`task.go`), and updates (`updates.go`). Drawing is in
+`view.go`, the menu list in `menu.go`.
+
+Running an action: review (explanation, **Y** to confirm) → task screen
+(live output, elapsed time, "Step N of M") → result (verdict plus one
+`[OK]`/`[!!]`/`[--]` line per step; `o` shows the raw output).
+
+Long work runs in a `tea.Cmd` in the background. The menu never waits for the
+system panel, the update check, or an action.
+
+## Runner
+
+`runner.Run` takes a full program path and argument list (never a shell
+string, never a PATH search) and reports the outcome: finished, failed (with
+exit code), not found, could not start, or stopped. It decodes UTF-16 output
+(SFC writes it) and redraws progress lines in place (both `\r` styles DISM
+and SFC use). On Windows, programs run in their own hidden console, so closing
+FMOS or Ctrl+C does not interrupt them.
+
+Language: FMOS adds `/English` to DISM so its `Findings` work on any Windows
+language. SFC has no such option, so on non-English Windows FMOS says it could
+not tell what SFC found. Other tools print in the console's code page, so
+non-English characters may look wrong until that is decoded too.
+
+## Logs
+
+One file per session, `fmos-YYYY-MM-DD_HH-MM-SS.txt`, in the user's app-data
+folder, wherever the FMOS program is:
+
+| System | Logs folder |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\FMOS\logs` |
+| macOS | `~/Library/Logs/FMOS` |
+| Linux | `$XDG_STATE_HOME/fmos/logs` (usually `~/.local/state/fmos/logs`) |
+
+Each session logs the date, FMOS version, OS, admin status, and System panel
+details. Each action step logs the exact command, admin status, start time,
+duration, exit code, outcome, a "Result:" line, errors, and the full output.
+The session ends with a summary of what was run. Logs never go anywhere else,
+and never inside the repository. Users reach them through Logs > Open logs
+folder, so messages point there instead of to a path. If logs cannot be saved,
+FMOS keeps running with a warning but refuses system-changing actions.

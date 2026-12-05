@@ -1,9 +1,7 @@
 # CLAUDE.md
 
-All project instructions for AI coding agents live in [AGENTS.md](AGENTS.md).
-Read it before making any change, and follow it. The roadmap and the order of
-work live in [todo.md](todo.md).
-
-Keep instructions in `AGENTS.md` instead of duplicating them here.
+Shared instructions for every AI tool live in [AGENTS.md](AGENTS.md), so they
+are not repeated here. Claude Code's skills are in `.claude/skills/`, and the
+reference docs AGENTS.md links to are in `.claude/docs/`.
 
 @AGENTS.md

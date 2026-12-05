@@ -1,0 +1,8 @@
+# Keep LF line endings in every checkout, on every system, to match
+# .editorconfig. gofmt expects LF, and Windows' autocrlf would otherwise
+# turn Go files into CRLF and make `gofmt -l .` list them.
+* text=auto eol=lf
+
+# Release scripts must stay LF for bash; PowerShell reads LF fine.
+*.sh text eol=lf
+*.ps1 text eol=lf
