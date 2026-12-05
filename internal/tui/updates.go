@@ -85,7 +85,9 @@ func (m model) updateUpdates(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case cleanUpMsg:
 		if msg.err != nil {
-			m.writeNote("Could not remove files left over from an earlier update: " + msg.err.Error())
+			m.writeNote("Could not remove the previous FMOS version left by an update. " +
+				"Another FMOS window may still be open. FMOS tries again the next " +
+				"time it starts. Details: " + msg.err.Error())
 		}
 	}
 	return m, nil

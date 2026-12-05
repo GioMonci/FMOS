@@ -51,6 +51,13 @@ func (m model) handleReviewKey(key string) (tea.Model, tea.Cmd) {
 		m.screen = sectionScreen
 		m.notice = ""
 	case "y":
+		if m.needsAdminRestart() && m.updates.installing {
+			// Restarting closes this copy, which must not happen while an
+			// update is replacing the program file.
+			m.notice = "FMOS is installing an update. Wait for it to finish, " +
+				"then press Y again."
+			return m, nil
+		}
 		if m.needsAdminRestart() {
 			return m.restartAsAdmin()
 		}

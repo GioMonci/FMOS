@@ -36,6 +36,10 @@ control.
   Never build a shell string, and never pass user input through `cmd /c` or
   `sh -c`.
 - Prefer trusted system paths (System32 under `%SystemRoot%`) over `PATH`.
+  The exception is tools the user installs themselves, whose folder varies
+  (`fastfetch` from Homebrew or apt, `xdg-open` on Linux): FMOS finds those on
+  `PATH`, and only for read-only work such as the System panel or opening a
+  folder.
 - Use PowerShell only when no simpler tool exists, with `-NoProfile
   -NonInteractive` and fixed script text.
 - If a tool is missing, say which tool and how to get it. Extra tools

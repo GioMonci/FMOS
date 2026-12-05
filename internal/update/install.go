@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // maxDownloadSize stops a broken or unexpected download from filling the disk.
@@ -66,10 +67,19 @@ func installTo(ctx context.Context, release Release, program string) error {
 	return swap(program, newPath)
 }
 
+// Removing a leftover is tried several times, a second apart. On Windows the
+// previous version cannot be removed while it is still running, and after
+// "Restart FMOS as Administrator" the old window is still closing when the
+// new one starts.
+const (
+	cleanUpTries = 10
+	cleanUpWait  = time.Second
+)
+
 // CleanUp removes files left by an earlier update: the previous version
 // ("<program>.old") and any unfinished download ("<program>.new"). Missing
-// files are fine. On Windows the previous version cannot be removed while it
-// is still running, so the next start tries again.
+// files are fine. It can take up to about 10 seconds, so call it in the
+// background. Anything it cannot remove is tried again at the next start.
 func CleanUp() error {
 	program, err := currentProgram()
 	if err != nil {
@@ -77,11 +87,26 @@ func CleanUp() error {
 	}
 	var problems []error
 	for _, leftover := range []string{program + ".old", program + ".new"} {
-		if err := os.Remove(leftover); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := removeLeftover(leftover); err != nil {
 			problems = append(problems, err)
 		}
 	}
 	return errors.Join(problems...)
+}
+
+// removeLeftover deletes one leftover file, retrying while it may still be in
+// use. A file that does not exist is fine.
+func removeLeftover(path string) error {
+	for attempt := 1; ; attempt++ {
+		err := os.Remove(path)
+		if err == nil || errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if attempt == cleanUpTries {
+			return err
+		}
+		time.Sleep(cleanUpWait)
+	}
 }
 
 // currentProgram returns the full path of the running FMOS program.

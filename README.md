@@ -202,7 +202,7 @@ On Windows, double-click the FMOS file. On macOS or Linux, run it from a
 terminal. You will see something like this:
 
 ```text
-FMOS (Fix My OS)  version 0.1.0
+FMOS (Fix My OS)  version 0.1.2
 ┌────────────────────────────────────────┐ ┌─────────────────────────┐
 │ System                                 │ │ Menu                    │
 │                                        │ │                         │

@@ -161,6 +161,15 @@ func Run(ctx context.Context, cmd Command, onLine func(line string, replacesLast
 			}
 			startedAtCR = false
 		}
+		if err := scanner.Err(); err != nil {
+			// Note why the output stops here, then keep emptying the pipe.
+			// Otherwise the program blocks on its next write and never exits.
+			line := "(FMOS could not show the rest of this program's output: " + readProblem(err) + ")"
+			result.Output = append(result.Output, line)
+			onLine(line, false)
+			// The rest is discarded; a read error here only means the pipe closed.
+			_, _ = io.Copy(io.Discard, reader)
+		}
 	}()
 
 	waitErr := process.Wait()
@@ -181,6 +190,14 @@ func Run(ctx context.Context, cmd Command, onLine func(line string, replacesLast
 		result.Outcome = Finished
 	}
 	return finish(result)
+}
+
+// readProblem explains in plain English why output could not be read.
+func readProblem(err error) string {
+	if errors.Is(err, bufio.ErrTooLong) {
+		return "it printed a line longer than 1 MB"
+	}
+	return err.Error()
 }
 
 // finish records how long the run took. Run calls it on every return.

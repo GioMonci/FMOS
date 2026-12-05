@@ -56,8 +56,10 @@ func (m model) startAction(action actions.Action) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if action.NeedsAdmin && !platform.IsAdmin() {
-		m.notice = "This action needs Administrator permissions. Close FMOS, " +
-			`right-click it, and choose "Run as administrator".`
+		// Normally the review screen handles this first. This is a safety net,
+		// so the text works on every system.
+		m.notice = "This action needs administrator permissions, and FMOS does " +
+			"not have them, so nothing was run."
 		return m, nil
 	}
 
