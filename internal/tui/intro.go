@@ -93,7 +93,8 @@ func introArt(art mascotArt, rng *rand.Rand) introPicture {
 	lines := art.plainLines()
 	eyeRow := len(art.top)
 
-	// Where the pupils are in the eye row.
+	// Where the pupils are in the eye row. With no pupil set (the devil),
+	// Index finds "" at the start of each one-character eye piece.
 	pupils := map[int]bool{}
 	column := 0
 	for i, piece := range art.eyes(0) {

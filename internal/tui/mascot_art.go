@@ -13,7 +13,8 @@ type mascotArt struct {
 	width  int
 	top    []string                // above the eye row
 	eyes   func(look int) []string // the eye row in pieces: art, eye, art, eye, art
-	pupil  string                  // the character in each eye piece that glows red
+	pupil  string                  // the character in each eye piece that glows red, or "" for the whole piece
+	blink  string                  // what each pupil (or one-character eye) becomes while it blinks, or "" if it never blinks
 	middle []string                // below the eye row, down to the mouth
 	gap    string                  // the open mouth
 	jaw    []string                // the lower jaw, which drops while talking
@@ -39,9 +40,10 @@ func (a mascotArt) plainLines() []string {
 }
 
 // lines draws the art in colour. look is -1, 0, or 1 for where its eyes
-// point; open drops its jaw by one line. It always returns height() lines,
-// so the layout does not jump while the mascot talks.
-func (a mascotArt) lines(look int, open bool) []string {
+// point; open drops its jaw by one line; blinking shuts its eyes, if it
+// blinks. It always returns height() lines, so the layout does not jump
+// while the mascot talks.
+func (a mascotArt) lines(look int, open, blinking bool) []string {
 	bone := lipgloss.NewStyle().Foreground(lipgloss.BrightWhite)
 	eye := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.BrightRed)
 	draw := func(line string) string {
@@ -58,9 +60,19 @@ func (a mascotArt) lines(look int, open bool) []string {
 	}
 	eyeRow := ""
 	for i, piece := range a.eyes(look) {
-		if i%2 == 1 {
+		switch {
+		case i%2 == 1 && blinking && a.blink != "":
+			// The eye shuts where it was looking. Shut eyes do not glow.
+			closed := a.blink
+			if a.pupil != "" {
+				closed = strings.Replace(piece, a.pupil, a.blink, 1)
+			}
+			eyeRow += bone.Render(closed)
+		case i%2 == 1 && a.pupil == "":
+			eyeRow += eye.Render(piece)
+		case i%2 == 1:
 			eyeRow += strings.Replace(piece, a.pupil, eye.Render(a.pupil), 1)
-		} else {
+		default:
 			eyeRow += bone.Render(piece)
 		}
 	}
@@ -87,6 +99,7 @@ var skullArt = mascotArt{
 	width:     33,
 	signature: "-dcau",
 	pupil:     "o",
+	blink:     "-",
 	top: []string{
 		"          _,.---,---.,_          ",
 		"      ,;~'             '~;,      ",
@@ -128,7 +141,8 @@ var skullArt = mascotArt{
 var devilArt = mascotArt{
 	width:     60,
 	signature: "eViL",
-	pupil:     "_",
+	pupil:     "", // its eyes are one character each, and change with its mood
+	blink:     "-",
 	top: []string{
 		"                            ,-.                             ",
 		"       ___,---.__          /'|`\\          __,---,___        ",
@@ -138,13 +152,16 @@ var devilArt = mascotArt{
 		"|    ,-'   `-.__   _         |        ,    __,-'   `-.    | ",
 		"|   /          /\\_  `   .    |    ,      _/\\          \\   | ",
 		"\\  |           \\ \\`-.___ \\   |   / ___,-'/ /           |  / ",
-		" \\  \\           | `._   `\\\\  |  //'   _,' |           /  /  ",
 	},
-	// Its eyes glow, but do not move.
-	eyes: func(int) []string {
-		return []string{"  `-.\\         /'  ", "_", " `---'' , . ``---' ", "_", "  `\\         /,-'   "}
+	// Its eyes sit in the gaps inside its eye sockets. They glow and change
+	// instead of moving: a grin (^ ^) looking ahead, and arrows (< < or > >)
+	// when it looks to the side. Now and then it blinks (- -).
+	eyes: func(look int) []string {
+		eye := []string{"<", "^", ">"}[look+1]
+		return []string{" \\  \\           | `._ ", eye, " `\\\\  |  //' ", eye, " _,' |           /  /  "}
 	},
 	middle: []string{
+		"  `-.\\         /'  _ `---'' , . ``---' _  `\\         /,-'   ",
 		"     ``       /     \\    ,='/ \\`=.    /     \\       ''      ",
 		"             |__   /|\\_,--.,-.--,--._/|\\   __|              ",
 		"             /  `./  \\\\`\\ |  |  | /,//' \\,'  \\              ",
@@ -162,6 +179,7 @@ var devilArt = mascotArt{
 var cowArt = mascotArt{
 	width: 32,
 	pupil: "o",
+	blink: "-",
 	top: []string{
 		"   (\\                     /)    ",
 		"    \\\\    ___________    //     ",

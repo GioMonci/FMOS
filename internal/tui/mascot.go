@@ -176,6 +176,13 @@ func (s mascotState) art() *mascotArt {
 func (s mascotState) look() int  { return []int{0, -1, 0, 1}[(s.frame/30)%4] }
 func (s mascotState) open() bool { return s.talking() && s.frame%2 == 0 }
 
+// blinking reports whether the mascot's eyes are shut in the current frame:
+// two short blinks every 11 seconds, unevenly spaced so they look natural.
+func (s mascotState) blinking() bool {
+	at := s.frame % 110
+	return at == 38 || at == 39 || at == 95 || at == 96
+}
+
 // mascotColumn draws the mascot in a column width columns wide and rows
 // lines tall, centred from top to bottom, with the speech bubble above it
 // when withBubble is true. It returns false when it does not fit.
@@ -197,7 +204,7 @@ func (m model) mascotColumn(width, rows int, withBubble bool) (string, bool) {
 		lines = append(lines, " "+line)
 	}
 	indent := strings.Repeat(" ", 1+(width-1-art.width)/2)
-	for _, line := range art.lines(m.mascot.look(), m.mascot.open()) {
+	for _, line := range art.lines(m.mascot.look(), m.mascot.open(), m.mascot.blinking()) {
 		lines = append(lines, indent+line)
 	}
 	return lipgloss.NewStyle().Width(width).Render(strings.Join(lines, "\n")), true
@@ -318,7 +325,7 @@ func (m model) mascotSectionBody(width, rows int) string {
 	if art == nil || width-art.width-gap < 30 || art.height()-1 > rows {
 		return lipgloss.NewStyle().Width(width).Render(text)
 	}
-	picture := strings.Join(art.lines(0, false)[:art.height()-1], "\n")
+	picture := strings.Join(art.lines(0, false, false)[:art.height()-1], "\n")
 	return lipgloss.JoinHorizontal(lipgloss.Top,
 		lipgloss.NewStyle().Width(width-art.width-gap).Render(text),
 		strings.Repeat(" ", gap),
