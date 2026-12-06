@@ -2,7 +2,6 @@ package tui
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -132,10 +131,8 @@ func (m model) updatesBody() string {
 		return body + "This is the newest version.\n\n" + selectedStyle.Render("> Check again")
 	}
 
-	body += "FMOS " + u.release.Version + " is available.\n\n"
-	if u.release.Notes != "" {
-		body += "What's new:\n" + firstLines(u.release.Notes, 8) + "\n\n"
-	}
+	body += "FMOS " + u.release.Version + " is available.\n\n" +
+		"See what's new: " + headingStyle.Render(update.LatestReleasePage) + "\n\n"
 	if !u.release.CanInstall() {
 		return body + mutedStyle.Render("There is no download for this computer yet.") + "\n\n" +
 			selectedStyle.Render("> Check again")
@@ -188,13 +185,4 @@ func (m *model) writeNote(text string) {
 	if err := m.log.Note(text); err != nil {
 		m.logErr = err
 	}
-}
-
-// firstLines returns up to count lines of text, noting when more were cut.
-func firstLines(text string, count int) string {
-	lines := strings.Split(text, "\n")
-	if len(lines) <= count {
-		return text
-	}
-	return strings.Join(lines[:count], "\n") + "\n" + mutedStyle.Render("(more in the release notes on GitHub)")
 }

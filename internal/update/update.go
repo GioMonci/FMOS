@@ -18,6 +18,11 @@ const (
 	checksumsName    = "SHA256SUMS.txt"
 )
 
+// LatestReleasePage is the web page of the latest release, where people can
+// read what's new. FMOS links to it instead of showing the notes itself,
+// because long notes do not fit on its screen.
+const LatestReleasePage = "https://github.com/GioMonci/FMOS/releases/latest"
+
 // assetNames maps each platform to its file in a release. These match the
 // file names in the README's Build section.
 var assetNames = map[string]string{
@@ -30,7 +35,6 @@ var assetNames = map[string]string{
 // Release is a published version of FMOS.
 type Release struct {
 	Version      string // such as "0.2.0"
-	Notes        string // release notes, written for users
 	AssetName    string // this computer's file, such as "fmos-x64.exe"
 	AssetURL     string // empty when the release has no file for this computer
 	ChecksumsURL string // empty when the release has no checksum file
@@ -72,7 +76,6 @@ func check(ctx context.Context, url, current string) (Release, bool, error) {
 
 	var latest struct {
 		TagName string `json:"tag_name"`
-		Body    string `json:"body"`
 		Assets  []struct {
 			Name string `json:"name"`
 			URL  string `json:"browser_download_url"`
@@ -84,7 +87,6 @@ func check(ctx context.Context, url, current string) (Release, bool, error) {
 
 	release := Release{
 		Version:   strings.TrimPrefix(latest.TagName, "v"),
-		Notes:     strings.TrimSpace(strings.ReplaceAll(latest.Body, "\r\n", "\n")),
 		AssetName: assetNames[runtime.GOOS+"/"+runtime.GOARCH],
 	}
 	for _, asset := range latest.Assets {

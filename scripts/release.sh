@@ -78,7 +78,7 @@ fi
 cat > "$out/notes.md" <<EOF
 ## What's new in FMOS $version
 
-- (Write a few short, plain-English lines. FMOS shows them on its Updates screen.)
+- (Write a few short, plain-English lines. FMOS links to them from its Updates screen.)
 EOF
 
 commit="$(git rev-parse HEAD)"

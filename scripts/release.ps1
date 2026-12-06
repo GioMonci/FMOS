@@ -99,7 +99,7 @@ function Invoke-Release {
     }
 
     $notes = "## What's new in FMOS $Version`n`n" +
-        "- (Write a few short, plain-English lines. FMOS shows them on its Updates screen.)`n"
+        "- (Write a few short, plain-English lines. FMOS links to them from its Updates screen.)`n"
     [System.IO.File]::WriteAllText("$outFull\notes.md", $notes, $utf8)
 
     $commit = git rev-parse HEAD

@@ -88,7 +88,9 @@ Windows. Both do the same steps and checks, and make the same files.
    Mac build reports the right version. It stops if anything is wrong.
 
 4. **Write the release notes** in `build/release/v0.1.0/notes.md`. Keep them
-   short and plain English, because FMOS shows them on its Updates screen.
+   short and plain English. FMOS's Updates screen links to the release page,
+   where people read them. (FMOS 0.1.4 and older show the notes on screen
+   instead, so long notes run off the bottom of their window.)
 
 5. **Publish**, using either the command the script prints (needs the
    [GitHub CLI](https://cli.github.com/)) or github.com:

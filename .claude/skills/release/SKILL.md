@@ -44,8 +44,9 @@ Version: $ARGUMENTS.
    To confirm the search works, the same loop over `build/dev/fmos-x64.exe`
    (built without `-trimpath`) should find the repo path.
 5. Draft `build/release/v<version>/notes.md`: short plain English from the
-   commits since the last tag (`git log v<last>..HEAD`). FMOS shows it on the
-   Updates screen. Show it to the user.
+   commits since the last tag (`git log v<last>..HEAD`). FMOS's Updates
+   screen links to the release page, but copies up to 0.1.4 print the notes
+   on screen, so keep them to a few short lines. Show it to the user.
 6. **Never publish.** The user always publishes releases themselves. Hand
    over: the tag (`v<version>` on the commit the script named), the title
    (`FMOS <version>`), the notes, and the files to attach from
