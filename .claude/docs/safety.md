@@ -40,6 +40,10 @@ control.
   (`fastfetch` from Homebrew or apt, `xdg-open` on Linux): FMOS finds those on
   `PATH`, and only for read-only work such as the System panel or opening a
   folder.
+- winget is not in System32: Windows keeps it as an "app alias" at
+  `%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe`, which starts the
+  real winget from the App Installer app. FMOS runs it by that full path,
+  never through `PATH`.
 - Use PowerShell only when no simpler tool exists, with `-NoProfile
   -NonInteractive` and fixed script text.
 - If a tool is missing, say which tool and how to get it. Extra tools

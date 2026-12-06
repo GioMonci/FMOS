@@ -62,6 +62,8 @@ func (m model) render() string {
 		body = m.renderTask(width, height)
 	case reviewScreen:
 		body = m.renderReview(width, height)
+	case pickScreen:
+		body = m.renderPicker(width, height)
 	case sectionScreen:
 		body = m.renderSection(width, height)
 	default:
@@ -113,6 +115,8 @@ func (m model) breadcrumb() string {
 		crumbs = append(crumbs, mutedStyle.Render(m.section().title), titleStyle.Render(m.review.Name))
 	case taskScreen:
 		crumbs = append(crumbs, mutedStyle.Render(m.section().title), titleStyle.Render(m.task.action.Name))
+	case pickScreen:
+		crumbs = append(crumbs, mutedStyle.Render(m.section().title), titleStyle.Render(m.picker.action.Name))
 	default:
 		return ""
 	}
@@ -461,6 +465,8 @@ func (m model) keyHints() []hint {
 		return m.taskKeyHints()
 	case m.screen == reviewScreen:
 		return m.reviewKeyHints()
+	case m.screen == pickScreen:
+		return m.pickerKeyHints()
 	case m.screen == sectionScreen && m.section().id == "logs" && m.logsAvailable():
 		return []hint{{key: "enter", does: "open logs folder"}, back, quit}
 	case m.screen == sectionScreen && m.section().id == "updates" && m.updates.installing:

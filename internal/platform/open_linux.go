@@ -13,3 +13,9 @@ func OpenFolder(path string) error {
 	}
 	return startDetached(exec.Command(xdgOpen, path))
 }
+
+// OpenURL opens a web page in the default browser. FMOS only calls it with
+// fixed addresses from its own code.
+func OpenURL(url string) error {
+	return OpenFolder(url) // xdg-open hands addresses to their default app too
+}

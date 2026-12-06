@@ -532,8 +532,8 @@ func resultSummary(result runner.Result) string {
 	case runner.Finished:
 		return "Finished in " + took + "."
 	case runner.Failed:
-		return fmt.Sprintf("Did not finish successfully. It stopped with exit code %d after %s.",
-			result.ExitCode, took)
+		return fmt.Sprintf("Did not finish successfully. It stopped with exit code %s after %s.",
+			result.ExitCodeText(), took)
 	case runner.NotFound:
 		return "FMOS could not find the program it needs: " + result.Err.Error() + "."
 	case runner.FailedToStart:

@@ -12,6 +12,9 @@ import (
 // chooseAction runs a read-only action that needs nothing special right
 // away. Anything else goes to the review screen first.
 func (m model) chooseAction(action actions.Action) (tea.Model, tea.Cmd) {
+	if action.Picker {
+		return m.openPicker(action)
+	}
 	if action.NeedsReview(platform.IsAdmin()) {
 		return m.openReview(action), nil
 	}
@@ -46,6 +49,9 @@ func (m model) handleReviewKey(key string) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "esc":
 		m.screen = sectionScreen
+		if m.picker != nil && m.review.ID == m.picker.action.ID {
+			m.screen = pickScreen // back to the ticked apps
+		}
 		m.detailTop = 0
 		m.notice = ""
 	case "up", "k", "w":
@@ -127,11 +133,14 @@ func (m model) reviewLines(width int) []string {
 			lines = append(lines, "   "+commandStyle.Render(line))
 		}
 	}
-	if action.ChangesSystem && len(action.Steps) > 1 {
+	switch {
+	case action.Independent && len(action.Steps) > 1:
+		lines = append(lines, mutedStyle.Render("If one fails, FMOS still runs the others."))
+	case action.ChangesSystem && len(action.Steps) > 1:
 		lines = append(lines, mutedStyle.Render("Each step only runs if the one before it succeeds."))
 	}
 
-	var notes []string
+	notes := append([]string{}, action.Notes...)
 	if !action.ChangesSystem {
 		notes = append(notes, "It only reads information and changes nothing.")
 	}

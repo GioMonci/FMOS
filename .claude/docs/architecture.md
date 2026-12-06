@@ -59,8 +59,9 @@ list of structs, not a plugin system.
   `ChangesSystem`, `MayNeedRestart`, `NeedsInternet`.
 - It runs one or more `Steps` in order. Each step is a program (full path) and
   its arguments, and is its own section in the log.
-- A step can list `Findings`: sentences its program prints, what they mean,
-  and whether that is good. FMOS uses them for the overall verdict
+- A step can list `Findings`: sentences its program prints (or exit codes,
+  which work in every Windows language), what they mean, and whether that
+  is good. FMOS uses them for the overall verdict
   (`AllGood` / `NotAllGood`). Output FMOS cannot explain is never called good.
 - A read-only action runs every step. A system-changing action stops at the
   first step without a good result (`ContinueAfter`), because later steps

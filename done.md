@@ -134,3 +134,15 @@ get a column beside the PC details; the wide devil goes on the right with
 its speech bubble above it. The devil keeps its "eViL" signature, and the
 cow was drawn for FMOS. Every checklist item passed on Windows on
 2026-12-06, and both archive pieces are credited with their source pages.
+
+## Phase 4: Windows Tools
+
+### 16a. Install apps (winget)
+Tools > Install apps: a pick screen of eight apps (Firefox, Chrome, Discord,
+Steam, VS Code, Git, 7-Zip, VLC), checked app by app with `winget list --id`
+so installed ones are marked and cannot be ticked (nothing can be ticked
+until that check finishes). The review shows each full `winget install`
+command; installs run silently, accept the license terms, and one failing
+does not stop the others. Declining an installer's Windows permission
+prompt cancels that app cleanly. Every checklist item passed on Windows on
+2026-12-06.

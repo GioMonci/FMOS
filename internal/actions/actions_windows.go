@@ -112,6 +112,7 @@ func all() []Action {
 			NotAllGood: "Something needs attention (see below). FMOS did not " +
 				"change anything.",
 		},
+		installAppsEntry(),
 		{
 			ID:      "network-details",
 			Section: "network",

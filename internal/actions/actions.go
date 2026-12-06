@@ -23,6 +23,15 @@ type Action struct {
 	MayNeedRestart bool
 	NeedsInternet  bool
 
+	// Independent is true when no step depends on another, such as one
+	// install per app: a step that fails does not stop the ones after it.
+	Independent bool
+	// Picker is true for a menu entry that first opens a screen to pick
+	// what to run, such as which apps to install.
+	Picker bool
+	// Notes are extra things the review screen must say before Y.
+	Notes []string
+
 	// For actions with Findings: what to tell the user when every step gave a
 	// good result, and what to tell them otherwise.
 	AllGood    string
@@ -31,11 +40,14 @@ type Action struct {
 
 // Step is one program an action runs.
 type Step struct {
-	Name     string   // short name shown on screen and in the log, such as "DISM full scan"
-	Program  string   // full path to the program
-	Args     []string // arguments, passed exactly as written
-	Label    string   // short name for a long command, such as "PowerShell: Get-PhysicalDisk (read-only script)"
-	Findings []Finding
+	Name    string   // short name shown on screen and in the log, such as "DISM full scan"
+	Program string   // full path to the program
+	Args    []string // arguments, passed exactly as written
+	// ExitZeroIsGood is true for programs whose exit code is reliable, such
+	// as winget: when no Finding matches, exit code 0 means it worked.
+	ExitZeroIsGood bool
+	Label          string // short name for a long command, such as "PowerShell: Get-PhysicalDisk (read-only script)"
+	Findings       []Finding
 }
 
 // Finding is a sentence a program prints to say what it found, and what that
@@ -46,6 +58,11 @@ type Finding struct {
 	Phrase  string // printed by the program, such as "The component store is repairable"
 	Meaning string // shown to the user and written to the log
 	Good    bool   // true when nothing is wrong, or the problem was fixed
+
+	// ExitCode, when set, also matches a run that ended with this code, such
+	// as winget's 0x8A15010C for "you cancelled". Unlike Phrase, it works in
+	// every Windows language.
+	ExitCode uint32
 }
 
 // Command returns the step's program and arguments for the runner.
@@ -60,6 +77,12 @@ func (s Step) Meaning(result runner.Result) string {
 	if finding, ok := s.finding(result); ok {
 		return finding.Meaning
 	}
+	if s.ExitZeroIsGood && result.Outcome == runner.Finished {
+		return "Done."
+	}
+	if s.ExitZeroIsGood && result.Outcome == runner.Failed {
+		return "It did not work (exit code " + result.ExitCodeText() + "). The details are in this session's log."
+	}
 	if len(s.Findings) == 0 || !ranToTheEnd(result) {
 		return ""
 	}
@@ -69,8 +92,10 @@ func (s Step) Meaning(result runner.Result) string {
 // Good reports whether a run ended with one of the step's good Findings. A
 // run that FMOS cannot explain is never called good.
 func (s Step) Good(result runner.Result) bool {
-	finding, ok := s.finding(result)
-	return ok && finding.Good
+	if finding, ok := s.finding(result); ok {
+		return finding.Good
+	}
+	return s.ExitZeroIsGood && result.Outcome == runner.Finished
 }
 
 // finding returns the first of the step's Findings that the output contains.
@@ -79,7 +104,9 @@ func (s Step) finding(result runner.Result) (Finding, bool) {
 		return Finding{}, false
 	}
 	for _, finding := range s.Findings {
-		if outputContains(result.Output, finding.Phrase) {
+		byCode := finding.ExitCode != 0 && uint32(result.ExitCode) == finding.ExitCode
+		byPhrase := finding.Phrase != "" && outputContains(result.Output, finding.Phrase)
+		if byCode || byPhrase {
 			return finding, true
 		}
 	}
@@ -111,7 +138,7 @@ func (a Action) ContinueAfter(step Step, result runner.Result) bool {
 	if result.Outcome == runner.Stopped {
 		return false
 	}
-	if a.ChangesSystem {
+	if a.ChangesSystem && !a.Independent {
 		return step.Good(result)
 	}
 	return true

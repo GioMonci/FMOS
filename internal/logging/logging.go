@@ -98,7 +98,7 @@ func (s *Session) LogStep(action actions.Action, step int, result runner.Result)
 	}
 	exitCode := "none (the program did not run to completion)"
 	if result.ExitCode >= 0 {
-		exitCode = fmt.Sprint(result.ExitCode)
+		exitCode = result.ExitCodeText()
 	}
 	var text strings.Builder
 	fmt.Fprintf(&text, "\nAction: %s\n", name)
@@ -123,7 +123,7 @@ func (s *Session) LogStep(action actions.Action, step int, result runner.Result)
 
 	summary := fmt.Sprintf("%s: %s", name, result.Outcome)
 	if result.Outcome == runner.Failed {
-		summary += fmt.Sprintf(" (exit code %d)", result.ExitCode)
+		summary += " (exit code " + result.ExitCodeText() + ")"
 	}
 	s.actions = append(s.actions, summary)
 

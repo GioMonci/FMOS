@@ -200,6 +200,17 @@ func readProblem(err error) string {
 	return err.Error()
 }
 
+// ExitCodeText is the exit code the way people look it up: small codes as
+// numbers, such as "1602", and Windows error codes in hexadecimal, such as
+// "0x8A15010C", which is how Microsoft documents them. Shown as a plain
+// number, 0x8A15010C would read 2316632332.
+func (r Result) ExitCodeText() string {
+	if code := uint32(r.ExitCode); code >= 0x80000000 {
+		return fmt.Sprintf("0x%08X", code)
+	}
+	return fmt.Sprint(r.ExitCode)
+}
+
 // finish records how long the run took. Run calls it on every return.
 func finish(result Result) Result {
 	result.Duration = time.Since(result.Started)
