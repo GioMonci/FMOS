@@ -24,6 +24,7 @@ what they found, and keeps a log you can send to someone helping you.
 | **Network > Show network details** | Lists your network adapters and addresses | All |
 | **Logs** | Saves a log of every session | All |
 | **Updates** | Checks for a new FMOS version and installs it when you choose | All (Linux: check only) |
+| **Mascot** | A talking skull on the main screen that shares PC tips and how your scans went. Pick another (or none) in the Mascot menu | All |
 
 **Coming next:** installing and updating apps (winget), driver and Microsoft
 Store updates, Microsoft Defender scans, and network speed checks.
@@ -135,9 +136,11 @@ a problem, back up your files first.
   `fmos-2026-10-22_13-45-10.txt`. To send one to someone helping you, choose
   **Logs > Open logs folder**, quit FMOS, and send the newest file. Logs
   include your user name, so only share them with people you trust.
-- **Removing FMOS:** delete the FMOS file and its logs folder:
-  `%LOCALAPPDATA%\FMOS` on Windows, `~/Library/Logs/FMOS` on macOS,
-  `~/.local/state/fmos` on Linux. FMOS adds nothing else to your computer.
+- **Removing FMOS:** delete the FMOS file and its folder,
+  `%LOCALAPPDATA%\FMOS` on Windows (logs and your mascot choice). On macOS
+  delete `~/Library/Logs/FMOS` and `~/Library/Application Support/FMOS`; on
+  Linux, `~/.local/state/fmos` and `~/.config/fmos`. FMOS adds nothing else
+  to your computer.
 
 ## Safety and privacy
 
@@ -171,3 +174,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 ## License
 
 FMOS is licensed under the [GNU General Public License v3.0](LICENSE).
+
+The skull mascot is inspired by an ASCII art skull by Daniel C. Au (dcau).

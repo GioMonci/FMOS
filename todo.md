@@ -25,35 +25,33 @@ then move the step to `done.md` with a short summary.
 
 ## Phase 3: Windows OS Repair
 
-### 15. [ ] Disk health check (read-only)
+### 15c. [ ] Mascot: a talking skull, and a Mascot menu
 
-**Built (2026-12-05).** OS Repair has two new read-only choices: "Check drive
-health" (a fixed `Get-PhysicalDisk` PowerShell script that ends with its own
-"FMOS result:" line, no admin) and "Scan drive C: for errors" (`chkdsk C:`
-with no `/f` or `/r`, on whichever drive Windows is on, needs admin, Esc
-stops it). If the scan finds errors, it explains what `chkdsk /f` would do,
-and does not run it. The health script was run on the dev PC (two healthy
-SSDs), and the "Access Denied" message without admin matched.
-
-The CHKDSK Findings ("found no problems", "found problems", "cannot continue
-in read-only mode", "Cannot open volume") come from memory, not captured
-output. Check them against real runs and save the output.
+**Built (2026-12-05).** A text-art skull inspired by dcau's skull on an
+ASCII art archive (redrawn smaller so it fits; credited in the code and the
+README) sits under the System panel on the main screen. A big version
+(29x15) shows when the window has room, a small one (21x12) on shorter
+windows. Its eyes look around, it drifts from side to side
+when there is room, and its jaw moves while words appear in its speech
+bubble. It shares PC tips, and reacts when a scan finishes or an FMOS update
+is out. It only repeats what FMOS says elsewhere, and hides on small windows
+(only the bubble shows, or nothing). The new Mascot menu picks Skull or None,
+saved in `settings.json` (`%LOCALAPPDATA%\FMOS` on Windows, next to the logs
+folder; the user config folder on macOS and Linux). Checked by drawing the
+main screen at several window sizes.
 
 To verify on Windows:
 
-- [ ] Drive health starts right away without admin, lists each drive, and
-  says "All good!" on a healthy PC.
-- [ ] Not as Administrator: the drive scan offers the restart as
-  Administrator, and nothing runs until Y there.
-- [ ] As Administrator: the scan starts right away, shows its progress, and
-  on a healthy PC says "All good! Drive C: has no file system errors."
-- [ ] Esc stops the scan; the summary says "Stopped".
-- [ ] The log has a section for each run, with the command, exit code, and
-  Result line.
-- [ ] If any PC shows errors (or a drive reports a warning): the explanation
-  shows, and nothing is fixed. Save that output so its wording can be checked.
-
-Later: let the user pick another drive (D: and so on) to scan.
+- [ ] At a normal window size, the skull shows under the PC details. Its
+  eyes move, its jaw moves while text appears, and a new tip comes about
+  every 18 seconds.
+- [ ] Run "Check drive health", go back to the main screen: the skull says
+  how it went.
+- [ ] Mascot > None hides it; close and reopen FMOS: it stays hidden.
+  Mascot > Skull brings it back.
+- [ ] `%LOCALAPPDATA%\FMOS\settings.json` exists and only holds the mascot.
+- [ ] A small window hides the skull without breaking the layout.
+- [ ] It does not flicker in Windows Terminal or the old console window.
 
 ## Phase 4: Windows Tools
 
@@ -294,6 +292,14 @@ for the warning signs that existing tools already check, and explain them.
 - Tests and CI stay deferred unless they are requested separately.
 
 ## Later ideas (parked)
+
+- FMOS icon: a pixel-art skull on the .exe (File Explorer, shortcuts, Start).
+  The art is already drawn: `winres/make-icon.go` makes PNGs from 16 to 256
+  pixels, and `winres/winres.json` lists them. Still to do: turn them into
+  `cmd/fmos/rsrc_windows_amd64.syso` and `_arm64.syso`, either with the
+  go-winres tool (run only when the icon changes) or a small FMOS-only
+  generator; then reuse the icon for the website. The taskbar shows Windows
+  Terminal's icon while FMOS runs there, so this changes the file's icon only.
 
 - A "Get help" menu item for helping people remotely. It opens the logs folder
   so they can send logs, and it opens Windows Quick Assist, which is built into

@@ -14,6 +14,7 @@ import (
 type Action struct {
 	ID             string // stable name, such as "network-details" (used by --open)
 	Section        string // menu section ID, such as "network"
+	Group          string // heading the action is listed under in its section, such as "Drives"
 	Name           string // shown in the menu
 	Description    string // plain-English explanation of what it does
 	Steps          []Step // the programs it runs, in order
@@ -33,6 +34,7 @@ type Step struct {
 	Name     string   // short name shown on screen and in the log, such as "DISM full scan"
 	Program  string   // full path to the program
 	Args     []string // arguments, passed exactly as written
+	Label    string   // short name for a long command, such as "PowerShell: Get-PhysicalDisk (read-only script)"
 	Findings []Finding
 }
 

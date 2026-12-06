@@ -15,10 +15,8 @@ var menuItems = []menuItem{
 		id:          "os-repair",
 		title:       "OS Repair",
 		description: "Check and repair system files and disks.",
-		intro: "Start with the scan. It changes nothing, and if it finds damage, " +
-			"FMOS tells you to run the fix. If you already know something is " +
-			"broken, you can go straight to the fix. The drive checks only read, " +
-			"and fix nothing.",
+		intro: "Start with a scan or check. They change nothing, and tell you " +
+			"when a fix is needed.",
 	},
 	{
 		id:          "tools",
@@ -39,6 +37,11 @@ var menuItems = []menuItem{
 		id:          "updates",
 		title:       "Updates",
 		description: "Check for a newer version of FMOS and update it.",
+	},
+	{
+		id:          "mascot",
+		title:       "Mascot",
+		description: "Pick the character that keeps you company here.",
 	},
 	{
 		id:          "quit",

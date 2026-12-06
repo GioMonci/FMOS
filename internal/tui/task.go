@@ -17,18 +17,19 @@ import (
 
 // task is an action that is running or has finished.
 type task struct {
-	action   actions.Action
-	started  time.Time
-	now      time.Time          // refreshed every second while running
-	lines    []string           // output so far, from every step
-	events   chan tea.Msg       // progress from the background run
-	stop     context.CancelFunc // stops a read-only action early
-	step     int                // index of the step running, or the last one that ran
-	results  []runner.Result    // one for each step that ran, in order
-	done     bool               // true once every step that will run has ended
-	showRaw  bool               // show the programs' output under a finished result
-	scrollUp int                // lines scrolled up from the newest output
-	notice   string             // short message, such as "Stopping..."
+	action  actions.Action
+	started time.Time
+	now     time.Time          // refreshed every second while running
+	lines   []string           // output so far, from every step
+	events  chan tea.Msg       // progress from the background run
+	stop    context.CancelFunc // stops a read-only action early
+	step    int                // index of the step running, or the last one that ran
+	results []runner.Result    // one for each step that ran, in order
+	done    bool               // true once every step that will run has ended
+	showRaw bool               // show the programs' output under a finished result
+	top     int                // first line shown in the output or result box
+	follow  bool               // keep the newest output in view as it arrives
+	notice  string             // short message, such as "Stopping..."
 }
 
 // Messages from a running task.
@@ -73,6 +74,7 @@ func (m model) startAction(action actions.Action) (tea.Model, tea.Cmd) {
 		now:     time.Now(),
 		events:  make(chan tea.Msg, 100),
 		stop:    stop,
+		follow:  true,
 	}
 	go func() {
 		defer stop()
@@ -140,6 +142,10 @@ func (m model) updateTask(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case taskDoneMsg:
 		t.done = true
 		t.notice = ""
+		if t.hidesOutput() {
+			t.top, t.follow = 0, false // show the result from its first line
+		}
+		m.mascot.say(t.mascotReaction())
 		m = m.logSkippedSteps()
 	case tickMsg:
 		if !t.done {
@@ -179,9 +185,13 @@ func (t *task) stepTitle(step int) string {
 
 // handleTaskKey handles keys on the task screen. While an action runs, FMOS
 // stays on this screen so every run finishes and is logged. Read-only actions
-// can be stopped with Esc; system-changing ones cannot.
+// can be stopped with Esc; system-changing ones cannot. The output can be
+// scrolled at any time.
 func (m model) handleTaskKey(key string) (tea.Model, tea.Cmd) {
 	t := m.task
+	if m.scrollTask(key) {
+		return m, nil
+	}
 	if !t.done {
 		switch {
 		case t.action.ChangesSystem && (key == "esc" || key == "q" || key == "ctrl+c"):
@@ -200,39 +210,221 @@ func (m model) handleTaskKey(key string) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "esc":
 		m.screen = sectionScreen
-	case "o":
+	case "o", "O":
 		if t.action.HasFindings() {
 			t.showRaw = !t.showRaw
-			t.scrollUp = 0
+			t.top, t.follow = 0, !t.hidesOutput()
 		}
-	case "up", "k", "w":
-		t.scrollUp++
-	case "down", "j", "s":
-		t.scrollUp--
-	case "pgup":
-		t.scrollUp += m.outputHeight()
-	case "pgdown":
-		t.scrollUp -= m.outputHeight()
-	case "home":
-		t.scrollUp = len(t.lines)
-	case "end":
-		t.scrollUp = 0
 	}
-	t.scrollUp = max(min(t.scrollUp, m.maxScrollUp()), 0)
 	return m, nil
 }
 
-// renderTask draws the full-width screen for a running or finished action.
-func (m model) renderTask(width int) string {
-	contentWidth := width - panelStyle.GetHorizontalFrameSize()
-	body := m.statusBlock(width) + "\n\n"
-	if m.task.hidesOutput() {
-		body += mutedStyle.Render("Press O to see what each program printed. " +
-			"It is also in this session's log.")
-	} else {
-		body += m.visibleOutput(contentWidth)
+// scrollTask scrolls the output or result box. It reports whether the key
+// was a scrolling key. Scrolling to the bottom of the output follows new
+// output again.
+func (m model) scrollTask(key string) bool {
+	t := m.task
+	total, rows := m.taskMainSize()
+	maxTop := max(total-rows, 0)
+	top := t.top
+	if t.follow {
+		top = maxTop
 	}
-	return panel(m.task.action.Name, body, width, 0)
+	switch key {
+	case "up", "k", "w":
+		top--
+	case "down", "j", "s":
+		top++
+	case "pgup":
+		top -= rows
+	case "pgdown":
+		top += rows
+	case "home":
+		top = 0
+	case "end":
+		top = maxTop
+	default:
+		return false
+	}
+	t.top = max(min(top, maxTop), 0)
+	t.follow = t.top == maxTop && !t.hidesOutput()
+	return true
+}
+
+// taskLayout is where the step list and the output or result box go.
+type taskLayout struct {
+	stacked                 bool // the step list is above the output, not beside it
+	stepsWidth, stepsHeight int
+	mainWidth, mainHeight   int
+}
+
+// taskLayout sizes the step list and the output box to fit the screen.
+func (m model) taskLayout(width, height int) taskLayout {
+	steps := m.task.action.Steps
+	longest := 0
+	for _, step := range steps {
+		longest = max(longest, lipgloss.Width(step.Name))
+	}
+	if width < sideBySideMinWidth {
+		textWidth, _ := boxInner(width, height)
+		stepsLines := len(m.stepListLines(textWidth, true))
+		stepsHeight := min(stepsLines+boxFrameHeight+2, height/2)
+		return taskLayout{true, width, stepsHeight, width, height - stepsHeight}
+	}
+	stepsWidth := min(max(longest+5+boxFrameWidth+2, 32), width*2/5)
+	return taskLayout{false, stepsWidth, height, width - stepsWidth - 1, height}
+}
+
+// taskMainSize returns how many lines the output or result box holds, and
+// how many fit on screen.
+func (m model) taskMainSize() (total, rows int) {
+	layout := m.taskLayout(m.layoutWidth(), m.bodyHeightWithoutHints())
+	innerWidth, rows := boxInner(layout.mainWidth, layout.mainHeight)
+	return len(m.taskMainLines(innerWidth)), rows
+}
+
+// renderTask draws a running or finished action: its steps on the left, and
+// the programs' output (or, once finished, the result) on the right.
+func (m model) renderTask(width, height int) string {
+	t := m.task
+	layout := m.taskLayout(width, height)
+
+	stepsInner, stepsRows := boxInner(layout.stepsWidth, layout.stepsHeight)
+	steps := box("Steps", scrollArea(m.stepListLines(stepsInner, layout.stacked), stepsInner, stepsRows, 0),
+		layout.stepsWidth, layout.stepsHeight, lipgloss.BrightBlack)
+
+	mainInner, mainRows := boxInner(layout.mainWidth, layout.mainHeight)
+	lines := m.taskMainLines(mainInner)
+	top := t.top
+	if t.follow {
+		top = len(lines) - mainRows
+	}
+	top = clampTop(top, len(lines), mainRows)
+
+	title, border := "Output", accent
+	if t.hidesOutput() {
+		title = "Result"
+		border = lipgloss.Red
+		if t.allGood() {
+			border = lipgloss.Green
+		}
+	}
+	if len(lines) > mainRows {
+		title += fmt.Sprintf("  (lines %d-%d of %d)", top+1, min(top+mainRows, len(lines)), len(lines))
+	}
+	main := box(title, scrollArea(lines, mainInner, mainRows, top), layout.mainWidth, layout.mainHeight, border)
+
+	if layout.stacked {
+		return steps + "\n" + main
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top, steps, " ", main)
+}
+
+// taskMainLines is what the big box shows: the result once an action that
+// can explain its results has finished, otherwise the programs' output.
+// Output lines are cut at the edge, not wrapped, as the programs drew them.
+func (m model) taskMainLines(width int) []string {
+	t := m.task
+	if t.hidesOutput() {
+		return wrapLines(m.finishedStatus()+"\n\n"+mutedStyle.Render("Press the letter O to see what each "+
+			"program printed. It is also in this session's log."), width)
+	}
+	if len(t.lines) == 0 {
+		if !t.done {
+			return []string{mutedStyle.Render("Waiting for output...")}
+		}
+		return []string{mutedStyle.Render("The program printed nothing.")}
+	}
+	return t.lines
+}
+
+// stepListLines lists each step with a marker that does not rely on color
+// alone, followed by what is happening now and what the user can do. The
+// compact form, for narrow windows, puts each step's state on its own line.
+func (m model) stepListLines(width int, compact bool) []string {
+	t := m.task
+	var lines []string
+	for i, step := range t.action.Steps {
+		if compact {
+			lines = append(lines, t.stepMarker(i)+" "+step.Name+mutedStyle.Render(", "+t.stepState(i)))
+			continue
+		}
+		lines = append(lines, t.stepMarker(i)+" "+step.Name)
+		lines = append(lines, "     "+mutedStyle.Render(t.stepState(i)))
+	}
+
+	var notes []string
+	if t.done {
+		notes = append(notes, t.overallSummary())
+		if !t.action.HasFindings() && m.logsAvailable() {
+			notes = append(notes, mutedStyle.Render("The full output is in this session's log (Logs > Open logs folder)."))
+		}
+	} else {
+		elapsed := t.now.Sub(t.started)
+		notes = append(notes, "Running for "+formatElapsed(elapsed)+".")
+		switch {
+		case t.action.ChangesSystem:
+			notes = append(notes, mutedStyle.Render("This may take a while. Do not close this window; "+
+				"it cannot be stopped halfway, so it finishes safely."))
+		case elapsed >= stillWorkingAfter:
+			notes = append(notes, mutedStyle.Render("Still working. Some checks take several minutes. "+
+				"Esc stops it."))
+		default:
+			notes = append(notes, mutedStyle.Render("It changes nothing. Esc stops it."))
+		}
+	}
+	if t.notice != "" {
+		notes = append(notes, lipgloss.NewStyle().Bold(true).Foreground(attention).Render(t.notice))
+	}
+	for _, note := range notes {
+		lines = append(lines, "")
+		lines = append(lines, wrapLines(note, width)...)
+	}
+	return lines
+}
+
+// stepMarker marks a step: [OK] good, [!!] needs attention, [..] running,
+// [  ] waiting, [--] did not run or was stopped.
+func (t *task) stepMarker(step int) string {
+	if step >= len(t.results) {
+		switch {
+		case t.done:
+			return mutedStyle.Render("[--]")
+		case step == t.step:
+			return headingStyle.Render("[..]")
+		default:
+			return mutedStyle.Render("[  ]")
+		}
+	}
+	result := t.results[step]
+	findings := len(t.action.Steps[step].Findings) > 0
+	switch {
+	case result.Outcome == runner.Stopped:
+		return mutedStyle.Render("[--]")
+	case findings && t.action.Steps[step].Good(result):
+		return goodStyle.Render("[OK]")
+	case !findings && result.Outcome == runner.Finished:
+		return goodStyle.Render("[OK]")
+	default:
+		return warningStyle.Render("[!!]")
+	}
+}
+
+// stepState says in a few words where a step is: running, how long it took,
+// or that it did not run.
+func (t *task) stepState(step int) string {
+	switch {
+	case step < len(t.results) && t.results[step].Outcome == runner.Stopped:
+		return "stopped after " + formatElapsed(t.results[step].Duration)
+	case step < len(t.results):
+		return "took " + formatElapsed(t.results[step].Duration)
+	case t.done:
+		return "not run"
+	case step == t.step:
+		return "running..."
+	default:
+		return "waiting"
+	}
 }
 
 // hidesOutput reports whether the screen shows only the result. Once an
@@ -242,42 +434,6 @@ func (m model) renderTask(width int) string {
 // output is the result.
 func (t *task) hidesOutput() bool {
 	return t.done && t.action.HasFindings() && !t.showRaw
-}
-
-// statusBlock is the task's status text, wrapped to fit inside the panel.
-func (m model) statusBlock(width int) string {
-	contentWidth := width - panelStyle.GetHorizontalFrameSize()
-	return lipgloss.NewStyle().Width(contentWidth).Render(m.taskStatus())
-}
-
-// taskStatus says what is happening, or how the run ended, in plain English.
-func (m model) taskStatus() string {
-	t := m.task
-	status := t.runningStatus()
-	if t.done {
-		status = m.finishedStatus()
-	}
-	if t.notice != "" {
-		status += "\n" + t.notice
-	}
-	return status
-}
-
-// runningStatus says which step is running and for how long.
-func (t *task) runningStatus() string {
-	elapsed := t.now.Sub(t.started)
-	command := shortCommand(t.action.Steps[t.step].Command())
-	status := fmt.Sprintf("Running %s (%s so far)...", command, formatElapsed(elapsed))
-	if len(t.action.Steps) > 1 {
-		status = t.stepTitle(t.step) + ". " + status
-	}
-	switch {
-	case t.action.ChangesSystem:
-		status += "\nThis may take a while. Do not close this window."
-	case elapsed >= stillWorkingAfter:
-		status += "\nStill working. Some checks take several minutes."
-	}
-	return status
 }
 
 // finishedStatus explains how the action ended: how long it took, the overall
@@ -389,83 +545,23 @@ func resultSummary(result runner.Result) string {
 	}
 }
 
-// visibleOutput returns the output lines that fit on the screen: the newest
-// ones, or older ones after scrolling up. Long lines are cut at the edge.
-func (m model) visibleOutput(contentWidth int) string {
+func (m model) taskKeyHints() []hint {
 	t := m.task
-	if len(t.lines) == 0 {
-		if !t.done {
-			return mutedStyle.Render("Waiting for output...")
-		}
-		return mutedStyle.Render("The program printed nothing.")
+	var hints []hint
+	if total, rows := m.taskMainSize(); total > rows {
+		hints = append(hints, hint{key: "↑↓ pgup pgdn", does: "scroll"})
 	}
-	start, end := m.outputRange()
-	shown := strings.Join(t.lines[start:end], "\n")
-	return lipgloss.NewStyle().MaxWidth(contentWidth).Render(shown)
-}
-
-// outputRange returns which output lines are on screen, as a slice range.
-func (m model) outputRange() (start, end int) {
-	end = len(m.task.lines) - min(m.task.scrollUp, m.maxScrollUp())
-	start = max(end-m.outputHeight(), 0)
-	return start, end
-}
-
-// maxScrollUp is how far the output can scroll up before reaching the top.
-func (m model) maxScrollUp() int {
-	return max(len(m.task.lines)-m.outputHeight(), 0)
-}
-
-// outputHeight is how many output lines fit on the task screen.
-func (m model) outputHeight() int {
-	width := min(m.width, maxWidth)
-	used := 1 + 1 // header and key hints
-	used += 2     // panel border
-	used += 2     // title and the blank line under it
-	used += 1     // blank line between the status and the output
-	used += lipgloss.Height(m.statusBlock(width))
-	if m.logErr != nil {
-		used += lipgloss.Height(m.warning(width))
-	}
-	return max(m.height-used, 3)
-}
-
-func (m model) taskKeyHints() string {
-	t := m.task
 	switch {
 	case !t.done && t.action.ChangesSystem:
-		return "please wait until it finishes"
+		return append(hints, hint{does: "please wait until it finishes"})
 	case !t.done:
-		return "esc stop"
+		return append(hints, hint{key: "esc", does: "stop"})
 	case t.hidesOutput():
-		return "o show output • esc back • q quit"
-	case t.action.HasFindings() && len(t.lines) > m.outputHeight():
-		start, end := m.outputRange()
-		return fmt.Sprintf("↑/↓ or w/s scroll (lines %d–%d of %d) • o hide output • esc back • q quit",
-			start+1, end, len(t.lines))
+		hints = append(hints, hint{key: "letter O", does: "show output"})
 	case t.action.HasFindings():
-		return "o hide output • esc back • q quit"
-	case len(t.lines) > m.outputHeight():
-		start, end := m.outputRange()
-		return fmt.Sprintf("↑/↓ or w/s scroll (lines %d–%d of %d) • esc back • q quit",
-			start+1, end, len(t.lines))
-	default:
-		return "esc back • q quit"
+		hints = append(hints, hint{key: "letter O", does: "show result"})
 	}
-}
-
-// stepCommands lists the commands an action runs, without their folders,
-// numbered when there is more than one.
-func stepCommands(action actions.Action) []string {
-	commands := make([]string, 0, len(action.Steps))
-	for i, step := range action.Steps {
-		command := shortCommand(step.Command())
-		if len(action.Steps) > 1 {
-			command = fmt.Sprintf("%d. %s", i+1, command)
-		}
-		commands = append(commands, command)
-	}
-	return commands
+	return append(hints, hint{key: "esc", does: "back"}, hint{key: "q", does: "quit"})
 }
 
 // shortCommand shows a command without its folder, such as "ipconfig.exe /all".
@@ -483,5 +579,24 @@ func formatElapsed(elapsed time.Duration) string {
 		return fmt.Sprintf("%ds", int(elapsed.Seconds()))
 	default:
 		return fmt.Sprintf("%dm %02ds", int(elapsed.Minutes()), int(elapsed.Seconds())%60)
+	}
+}
+
+// mascotReaction is what the mascot says about a finished action when the
+// user comes back to the main screen. It only repeats what the result
+// screen already said.
+func (t *task) mascotReaction() string {
+	last := t.results[len(t.results)-1]
+	switch {
+	case last.Outcome == runner.Stopped:
+		return "You stopped " + t.action.Name + ". Nothing was changed."
+	case t.action.HasFindings() && t.allGood():
+		return t.action.Name + ": all good! Nothing to fix."
+	case t.action.HasFindings():
+		return t.action.Name + " found something that needs attention. The details are in the log."
+	case last.Outcome == runner.Finished:
+		return t.action.Name + " finished. The output is saved in the log."
+	default:
+		return t.action.Name + " did not finish. The log says what went wrong."
 	}
 }

@@ -4,14 +4,10 @@ import (
 	"errors"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 
 	"github.com/GioMonci/FMOS/internal/actions"
 	"github.com/GioMonci/FMOS/internal/platform"
 )
-
-// reviewLabelWidth fits the longest review label ("Needs Administrator:").
-const reviewLabelWidth = 22
 
 // chooseAction runs a read-only action that needs nothing special right
 // away. Anything else goes to the review screen first.
@@ -37,6 +33,7 @@ func (m model) openReview(action actions.Action) model {
 	}
 	m.review = action
 	m.screen = reviewScreen
+	m.detailTop = 0
 	m.notice = ""
 	return m
 }
@@ -49,7 +46,16 @@ func (m model) handleReviewKey(key string) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	case "esc":
 		m.screen = sectionScreen
+		m.detailTop = 0
 		m.notice = ""
+	case "up", "k", "w":
+		m.detailTop = max(m.detailTop-1, 0)
+	case "down", "j", "s":
+		m.detailTop = min(m.detailTop+1, m.reviewMaxTop())
+	case "pgup":
+		m.detailTop = max(m.detailTop-5, 0)
+	case "pgdown":
+		m.detailTop = min(m.detailTop+5, m.reviewMaxTop())
 	case "y":
 		if m.needsAdminRestart() && m.updates.installing {
 			// Restarting closes this copy, which must not happen while an
@@ -93,65 +99,79 @@ func (m model) restartAsAdmin() (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-// renderReview draws the full-width review screen: what the action does,
-// what it will change, and what the user needs to press to go ahead.
-func (m model) renderReview(width int) string {
-	action := m.review
-	contentWidth := width - panelStyle.GetHorizontalFrameSize()
-
-	admin := "No."
-	switch {
-	case action.NeedsAdmin && platform.IsAdmin():
-		admin = "Yes. FMOS is running as Administrator."
-	case action.NeedsAdmin:
-		admin = "Yes. FMOS is not running as Administrator yet."
+// renderReview draws the review screen: what kind of action this is, what
+// it does, every command it runs in full, and what Y will do. It scrolls
+// when it is taller than the screen.
+func (m model) renderReview(width, height int) string {
+	border := accent
+	if m.review.ChangesSystem {
+		border = attention
 	}
-	changes := "No. It only reads information."
-	if action.ChangesSystem {
-		changes = "Yes."
-	}
-	restart := "No."
-	if action.MayNeedRestart {
-		restart = "Possibly. FMOS never restarts your computer by itself."
-	}
-	internet := "No."
-	if action.NeedsInternet {
-		internet = "Yes."
-	}
-
-	var rows []row
-	for i, command := range stepCommands(action) {
-		label := ""
-		if i == 0 {
-			label = "Runs:"
-		}
-		rows = append(rows, row{label, command})
-	}
-	facts := labeledRows(append(rows, []row{
-		{"Changes your system:", changes},
-		{"Needs Administrator:", admin},
-		{"May need a restart:", restart},
-		{"Needs internet:", internet},
-	}...), reviewLabelWidth, contentWidth)
-
-	prompt := "Press Y to run it, or Esc to go back."
-	if m.needsAdminRestart() {
-		prompt = "Press Y to restart FMOS as Administrator. Windows will ask you to " +
-			"confirm, then FMOS opens again on this screen. Nothing runs until you " +
-			"press Y there."
-	}
-
-	body := action.Description + "\n\n" + facts + "\n\n" +
-		lipgloss.NewStyle().Width(contentWidth).Render(selectedStyle.Render("> ")+prompt)
-	if m.notice != "" {
-		body += "\n\n" + lipgloss.NewStyle().Width(contentWidth).Render(m.notice)
-	}
-	return panel(action.Name, body, width, 0)
+	innerWidth, rows := boxInner(width, height)
+	return box("Review before running", scrollArea(m.reviewLines(innerWidth), innerWidth, rows, m.detailTop),
+		width, height, border)
 }
 
-func (m model) reviewKeyHints() string {
-	if m.needsAdminRestart() {
-		return "y restart as Administrator • esc back • q quit"
+// reviewLines is the review screen's text, wrapped to width.
+func (m model) reviewLines(width int) []string {
+	action := m.review
+	var lines []string
+	lines = append(lines, wrapLines(tags(action), width)...)
+	lines = append(lines, "")
+	lines = append(lines, wrapLines(action.Description, width)...)
+
+	lines = append(lines, "", headingStyle.Render("STEPS"))
+	for i, step := range action.Steps {
+		lines = append(lines, mutedStyle.Render(stepNumber(i))+step.Name)
+		for _, line := range wrapLines(shortCommand(step.Command()), width-3) {
+			lines = append(lines, "   "+commandStyle.Render(line))
+		}
 	}
-	return "y run • esc back • q quit"
+	if action.ChangesSystem && len(action.Steps) > 1 {
+		lines = append(lines, mutedStyle.Render("Each step only runs if the one before it succeeds."))
+	}
+
+	var notes []string
+	if !action.ChangesSystem {
+		notes = append(notes, "It only reads information and changes nothing.")
+	}
+	if action.MayNeedRestart {
+		notes = append(notes, "Your computer may need a restart afterwards. FMOS never "+
+			"restarts it by itself.")
+	}
+	switch {
+	case m.needsAdminRestart():
+		notes = append(notes, "FMOS is not running as Administrator. Press Y to restart "+
+			"FMOS as Administrator: Windows asks you to confirm, then FMOS opens again "+
+			"on this screen. Nothing runs until you press Y there.")
+	case action.NeedsAdmin:
+		notes = append(notes, "FMOS is running as Administrator.")
+	}
+	for _, note := range notes {
+		lines = append(lines, "")
+		lines = append(lines, wrapLines(headingStyle.Render("[i]")+" "+note, width)...)
+	}
+	if m.notice != "" {
+		lines = append(lines, "")
+		lines = append(lines, wrapLines(titleStyle.Render(m.notice), width)...)
+	}
+	return lines
+}
+
+// reviewMaxTop is the furthest the review screen can scroll down.
+func (m model) reviewMaxTop() int {
+	innerWidth, rows := boxInner(m.layoutWidth(), m.bodyHeightWithoutHints())
+	return max(len(m.reviewLines(innerWidth))-rows, 0)
+}
+
+func (m model) reviewKeyHints() []hint {
+	yes := hint{key: "Y", does: "run", main: true}
+	if m.needsAdminRestart() {
+		yes.does = "restart as Administrator"
+	}
+	hints := []hint{yes, {key: "esc", does: "back"}}
+	if m.reviewMaxTop() > 0 {
+		hints = append(hints, hint{key: "↑↓", does: "scroll"})
+	}
+	return append(hints, hint{key: "q", does: "quit"})
 }

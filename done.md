@@ -98,3 +98,16 @@ skips SFC unless DISM succeeds. Every checklist item passed on Windows on
 Read-only: DISM `/CheckHealth`, DISM `/ScanHealth`, then `sfc /verifyonly`.
 Esc stops it, and it says "All good!" only when every check is healthy.
 Every checklist item passed on Windows on 2026-12-05, on healthy and damaged PCs.
+
+### 15. Disk health check (read-only)
+"Check drive health" (a fixed `Get-PhysicalDisk` PowerShell script, no admin)
+and "Scan drive C: for errors" (`chkdsk C:` with no `/f` or `/r`, admin, Esc
+stops it). If errors are found, FMOS explains `chkdsk /f` and never runs it.
+Every checklist item passed on Windows on 2026-12-05.
+
+### 15b. Clearer screens that fit the window
+Every screen fits the window and scrolls when its content is longer. A top
+line shows where you are, sections get the full width with grouped actions
+and colored tags, the review screen lists every full command, and the
+running screen has a step list beside a scrollable output box. Every
+checklist item passed on Windows on 2026-12-05.

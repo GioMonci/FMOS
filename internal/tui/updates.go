@@ -69,6 +69,7 @@ func (m model) updateUpdates(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.writeNote("Update check failed: " + msg.err.Error())
 		case msg.newer:
 			m.writeNote("Update check: FMOS " + msg.release.Version + " is available.")
+			m.mascot.say("FMOS " + msg.release.Version + " is out! Open Updates to get it.")
 		default:
 			m.writeNote("Update check: FMOS " + m.version + " is the newest version.")
 		}

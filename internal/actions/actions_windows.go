@@ -11,6 +11,7 @@ func all() []Action {
 		{
 			ID:      "scan-windows",
 			Section: "os-repair",
+			Group:   "Windows files",
 			Name:    "Scan Windows for damage",
 			Description: "Checks Windows' files for damage. Changes nothing. Takes " +
 				"about 5 to 20 minutes, and Esc stops it.",
@@ -44,6 +45,7 @@ func all() []Action {
 		{
 			ID:      "fix-windows",
 			Section: "os-repair",
+			Group:   "Windows files",
 			Name:    "Fix Windows files",
 			Description: "Repairs damaged Windows files with Windows' own tools. Needs " +
 				"internet. Takes about 20 to 60 minutes and cannot be stopped halfway. " +
@@ -76,12 +78,14 @@ func all() []Action {
 		{
 			ID:      "drive-health",
 			Section: "os-repair",
+			Group:   "Drives",
 			Name:    "Check drive health",
 			Description: "Asks Windows whether your drives (hard drives and SSDs) " +
 				"report any hardware problems. Changes nothing, and takes a few seconds.",
 			Steps: []Step{{
 				Name:     "Drive health",
 				Program:  powerShell(),
+				Label:    "PowerShell: Get-PhysicalDisk (a fixed, read-only script)",
 				Args:     []string{"-NoProfile", "-NonInteractive", "-Command", driveHealthScript},
 				Findings: driveHealthFindings(),
 			}},
@@ -92,6 +96,7 @@ func all() []Action {
 		{
 			ID:      "scan-drive",
 			Section: "os-repair",
+			Group:   "Drives",
 			Name:    "Scan drive " + systemDrive() + " for errors",
 			Description: "Checks drive " + systemDrive() + " (where Windows is) for " +
 				"file system errors, such as damaged folders or lost space. Only " +

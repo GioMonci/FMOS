@@ -38,6 +38,7 @@ internal/
   runner/           Runs a program by full path, streams output, reports how it ended
   update/           Checks GitHub for a newer release, installs it when asked
   logging/          One session log per run, in the user's app-data folder
+  settings/         The few saved choices (the mascot), in settings.json
   platform/         Admin detection, restart as Administrator, opening folders
 docs/               GitHub Pages website only (index.html, help.html, style.css)
 scripts/            release.sh and release.ps1
@@ -71,7 +72,9 @@ list of structs, not a plugin system.
 
 `internal/tui/tui.go` holds the model and the screens: menu, section, review
 (`review.go`), task (`task.go`), and updates (`updates.go`). Drawing is in
-`view.go`, the menu list in `menu.go`.
+`view.go`, the menu list in `menu.go`, and the shared pieces (colors, boxes,
+tags, the scrollbar, key hints) in `layout.go`. Every screen fits the
+window: content that is taller scrolls inside its box.
 
 Running an action: review (explanation, **Y** to confirm) → task screen
 (live output, elapsed time, "Step N of M") → result (verdict plus one

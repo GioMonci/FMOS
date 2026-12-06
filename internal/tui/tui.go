@@ -49,6 +49,7 @@ type model struct {
 	screen       screen
 	cursor       int              // selected menu item
 	actionCursor int              // selected action in the open section
+	detailTop    int              // first line shown in a scrolled details or review box
 	notice       string           // short message shown in the open section or review
 	info         sysinfo.Info     // details shown in the System panel
 	infoLoaded   bool             // false until the system details arrive
@@ -57,6 +58,7 @@ type model struct {
 	review       actions.Action   // the action on the review screen
 	task         *task            // the action running or last run, if any
 	updates      updateState      // checking for and installing a newer FMOS
+	mascot       mascotState      // the character under the System panel
 
 	restartedAsAdmin bool // FMOS is closing because a new copy opened as Administrator
 }
@@ -70,6 +72,7 @@ func newModel(opts Options) model {
 		log:     opts.Log,
 		logErr:  opts.LogErr,
 		updates: updateState{checking: true},
+		mascot:  loadMascot(),
 	}
 	if action, ok := actions.Find(opts.OpenAction); ok {
 		m = m.openReview(action)
@@ -89,7 +92,7 @@ func loadSystemInfo() tea.Msg {
 }
 
 func (m model) Init() tea.Cmd {
-	return tea.Batch(loadSystemInfo, checkForUpdates(m.version), cleanUpAfterUpdate)
+	return tea.Batch(loadSystemInfo, checkForUpdates(m.version), cleanUpAfterUpdate, tickMascot(mascotTick))
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -106,6 +109,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case outputLineMsg, stepStartedMsg, stepDoneMsg, taskDoneMsg, tickMsg:
 		return m.updateTask(msg)
+	case mascotTickMsg:
+		return m.updateMascot()
 	case updateCheckedMsg, updateInstalledMsg, cleanUpMsg:
 		return m.updateUpdates(msg)
 	case tea.KeyPressMsg:
@@ -151,13 +156,22 @@ func (m model) handleMenuKey(key string) (tea.Model, tea.Cmd) {
 		}
 		m.screen = sectionScreen
 		m.actionCursor = 0
+		m.detailTop = 0
 		m.notice = ""
+		m.mascot.saveNote = ""
+		if m.section().id == "mascot" {
+			m.actionCursor = mascotIndex(m.mascot.id)
+		}
 	}
 	return m, nil
 }
 
 func (m model) handleSectionKey(key string) (tea.Model, tea.Cmd) {
 	sectionActions := actions.InSection(m.section().id)
+	choices := len(sectionActions)
+	if m.section().id == "mascot" {
+		choices = len(mascotChoices)
+	}
 	switch key {
 	case "q", "ctrl+c":
 		return m, tea.Quit
@@ -166,12 +180,20 @@ func (m model) handleSectionKey(key string) (tea.Model, tea.Cmd) {
 		m.notice = ""
 	case "up", "k", "w":
 		m.actionCursor = max(m.actionCursor-1, 0)
+		m.detailTop = 0
 	case "down", "j", "s":
-		m.actionCursor = min(m.actionCursor+1, max(len(sectionActions)-1, 0))
+		m.actionCursor = min(m.actionCursor+1, max(choices-1, 0))
+		m.detailTop = 0
+	case "pgup":
+		m.detailTop = max(m.detailTop-5, 0)
+	case "pgdown":
+		m.detailTop = min(m.detailTop+5, m.detailMaxTop())
 	case "enter":
 		switch {
 		case m.section().id == "updates":
 			return m.handleUpdatesEnter()
+		case m.section().id == "mascot":
+			return m.chooseMascot(), nil
 		case m.section().id == "logs" && m.logsAvailable():
 			m.notice = m.openLogsFolder()
 		case len(sectionActions) > 0:
