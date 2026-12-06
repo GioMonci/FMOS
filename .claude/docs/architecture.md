@@ -71,12 +71,17 @@ list of structs, not a plugin system.
   depend on it. Skipped steps are shown and logged as "Not run".
 - `NeedsReview`: system-changing actions, and admin actions when FMOS is not
   admin, go through the review screen first. Other actions start right away.
+- Two kinds of menu entry open a screen first instead of running: `Picker`
+  (tick what to work on, such as which apps to install, then review) and
+  `WebPages` (official web pages to open in the browser, such as the
+  graphics card app's download page; it runs nothing, so it has no review).
 
 ## Screens and flow
 
 `internal/tui/tui.go` holds the model and the screens: menu, section, review
 (`review.go`), task (`task.go`), pick (`picker.go`, such as which apps to
-install), and updates (`updates.go`). The Logs screen is in `logs.go`, the
+install), pages (`pages.go`, web pages to open), and updates
+(`updates.go`). The Logs screen is in `logs.go`, the
 mascot and the Mascot screen in `mascot.go` (its art in `mascot_art.go`), and
 the opening animation in `intro.go`. Drawing is in `view.go`, the menu list
 in `menu.go`, and the shared pieces (colors, boxes, tags, the scrollbar, key

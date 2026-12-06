@@ -53,6 +53,15 @@ control.
   (Debian-based Linux). Show what will be installed and the exact command
   first. Let users choose; never update everything by default. Never install
   executables from unknown sources or bundle extras.
+- winget installs and updates use only the `winget` source, `--id <ID>
+  --exact`, and never `--all`. They run silently (`--silent`), and FMOS
+  accepts the license terms for the user (`--accept-package-agreements`),
+  because winget would otherwise wait for a typed answer nobody can give.
+  The review screen says so plainly, and asks to close apps before updating
+  them.
+- Apps that are not in winget, such as the graphics card makers' apps, are
+  never downloaded by FMOS: it opens the maker's official page in the
+  browser, from a fixed address in its own code.
 
 ## Confirming and stopping
 

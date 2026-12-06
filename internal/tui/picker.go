@@ -14,22 +14,28 @@ import (
 	"github.com/GioMonci/FMOS/internal/platform"
 )
 
-// pickerState is the screen where the user ticks which apps to install.
+// pickerState is the screen where the user ticks which apps to install, or
+// which apps to update.
 type pickerState struct {
 	action    actions.Action  // the menu entry that opened it
-	apps      []actions.App   // the apps to pick from
-	loading   bool            // still checking which apps are installed
+	updating  bool            // picking apps to update, not to install
+	apps      []actions.App   // the apps to pick from; for updates, filled in once checked
+	loading   bool            // still checking which apps are installed, or have updates
 	installed map[string]bool // lower-case IDs of installed apps
-	checkErr  error           // why FMOS could not tell which apps are installed
+	checkErr  error           // why FMOS could not check
 	missing   bool            // the app installer (winget) is not on this computer
 	ticked    map[string]bool // IDs the user picked
 	cursor    int
 	notice    string
 }
 
-// installedAppsMsg delivers which apps are installed.
-type installedAppsMsg struct {
+// pickerLoadedMsg delivers what the pick screen checked in the background:
+// which apps are installed, or which apps have updates. actionID says which
+// menu entry asked, so a late answer never lands on another pick screen.
+type pickerLoadedMsg struct {
+	actionID  string
 	installed map[string]bool
+	apps      []actions.App
 	err       error
 }
 
@@ -39,30 +45,47 @@ func loadInstalledApps() tea.Msg {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	installed, err := actions.InstalledApps(ctx, actions.Apps())
-	return installedAppsMsg{installed: installed, err: err}
+	return pickerLoadedMsg{actionID: actions.InstallAppsID, installed: installed, err: err}
 }
 
-// openPicker shows the pick screen for a menu entry such as Install apps.
+// loadAvailableUpdates asks the app installer which apps have updates, in
+// the background, so the screen opens right away.
+func loadAvailableUpdates() tea.Msg {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	apps, err := actions.AvailableUpdates(ctx)
+	return pickerLoadedMsg{actionID: actions.UpdateAppsID, apps: apps, err: err}
+}
+
+// openPicker shows the pick screen for a menu entry such as Install apps or
+// Update apps. Nothing is ticked to start with.
 func (m model) openPicker(action actions.Action) (tea.Model, tea.Cmd) {
 	m.picker = &pickerState{
 		action:  action,
-		apps:    actions.Apps(),
 		loading: true,
 		ticked:  map[string]bool{},
 	}
 	m.screen = pickScreen
 	m.notice = ""
+	if action.ID == actions.UpdateAppsID {
+		m.picker.updating = true
+		return m, loadAvailableUpdates
+	}
+	m.picker.apps = actions.Apps()
 	return m, loadInstalledApps
 }
 
-// updatePicker records which apps are installed.
-func (m model) updatePicker(msg installedAppsMsg) model {
+// updatePicker records what the background check found.
+func (m model) updatePicker(msg pickerLoadedMsg) model {
 	p := m.picker
-	if p == nil {
+	if p == nil || p.action.ID != msg.actionID {
 		return m
 	}
 	p.loading = false
 	p.installed = msg.installed
+	if p.updating {
+		p.apps = msg.apps
+	}
 	switch {
 	case errors.Is(msg.err, actions.ErrNoPackageManager):
 		p.missing = true
@@ -101,8 +124,11 @@ func (m model) handlePickerKey(key string) (tea.Model, tea.Cmd) {
 	case "up", "k", "w":
 		p.cursor = max(p.cursor-1, 0)
 	case "down", "j", "s":
-		p.cursor = min(p.cursor+1, len(p.apps)-1)
+		p.cursor = max(min(p.cursor+1, len(p.apps)-1), 0)
 	case "space", " ":
+		if len(p.apps) == 0 {
+			break // still checking, or nothing to pick
+		}
 		switch app := p.apps[p.cursor]; {
 		case p.loading || p.missing:
 		case p.isInstalled(app):
@@ -119,8 +145,12 @@ func (m model) handlePickerKey(key string) (tea.Model, tea.Cmd) {
 				p.notice = "Opened the Microsoft Store. Install or update App Installer, then come back here."
 			}
 		case p.loading:
+		case len(p.apps) == 0:
+			// Nothing to pick: every app is up to date, or the check failed.
 		case len(p.picked()) == 0:
 			p.notice = "Tick at least one app with Space first."
+		case p.updating:
+			return m.openReview(actions.UpdateAction(p.picked())), nil
 		default:
 			return m.openReview(actions.InstallAction(p.picked())), nil
 		}
@@ -137,6 +167,10 @@ func (m model) renderPicker(width, height int) string {
 	var lines []string
 	intro := "Tick the apps you want with Space, then press Enter to review. " +
 		"Nothing installs until you press Y on the next screen."
+	if p.updating {
+		intro = "Tick the apps you want to update with Space, then press Enter to review. " +
+			"Nothing is ticked for you, and nothing updates until you press Y on the next screen."
+	}
 	lines = append(lines, wrapLines(intro, textWidth)...)
 	lines = append(lines, "")
 
@@ -157,6 +191,15 @@ func (m model) renderPicker(width, height int) string {
 	switch {
 	case p.notice != "":
 		status = titleStyle.Render(p.notice)
+	case p.updating && p.loading:
+		status = mutedStyle.Render("Checking which apps have updates. This can take a minute...")
+	case p.updating && p.checkErr != nil:
+		status = "FMOS could not check for app updates (" + p.checkErr.Error() + "). Check " +
+			"your internet connection, then press Esc and open Update apps again."
+	case p.updating && len(p.apps) == 0:
+		status = goodStyle.Render("All good! Every app winget knows about is up to date.") + " " +
+			mutedStyle.Render("Apps from the Microsoft Store, and apps that update themselves, "+
+				"are not listed here.")
 	case p.loading:
 		status = mutedStyle.Render("Checking which apps you already have...")
 	case p.checkErr != nil:
@@ -168,9 +211,12 @@ func (m model) renderPicker(width, height int) string {
 	lines = append(lines, wrapLines(status, textWidth)...)
 	lines = append(lines, "")
 
+	// Long names, such as "Microsoft Visual C++ 2015-2022 Redistributable
+	// (x64) - 14.38.33135", are shortened so the rest of the line still fits.
+	const maxNameWidth = 40
 	nameWidth := 0
 	for _, app := range p.apps {
-		nameWidth = max(nameWidth, len(app.Name))
+		nameWidth = min(max(nameWidth, len([]rune(app.Name))), maxNameWidth)
 	}
 	category, selectedLine := "", 0
 	for i, app := range p.apps {
@@ -185,15 +231,24 @@ func (m model) renderPicker(width, height int) string {
 		if p.ticked[app.ID] {
 			mark = "[x]"
 		}
-		after := "  " + mutedStyle.Render(app.ID)
+		// Installing shows each app's ID, and its description when selected.
+		// Updating shows the version change, and the ID when selected.
+		after, more := "  "+mutedStyle.Render(app.ID), app.Description
+		if p.updating {
+			after, more = "  "+app.Description, app.ID
+		}
 		if p.isInstalled(app) {
 			mark = "[-]"
 			after = "  " + goodStyle.Render("installed")
 		}
-		item := mark + " " + fmt.Sprintf("%-*s", nameWidth, app.Name)
+		name := app.Name
+		if runes := []rune(name); len(runes) > nameWidth {
+			name = string(runes[:nameWidth-1]) + "…"
+		}
+		item := mark + " " + fmt.Sprintf("%-*s", nameWidth, name)
 		if i == p.cursor {
 			item = selectedStyle.Render("> " + item)
-			after += mutedStyle.Render("  " + app.Description)
+			after += mutedStyle.Render("  " + more)
 			selectedLine = len(lines)
 		} else {
 			item = "  " + item
@@ -208,6 +263,9 @@ func (m model) pickerKeyHints() []hint {
 	p := m.picker
 	if p.missing {
 		return []hint{{key: "enter", does: "open the Microsoft Store"}, {key: "esc", does: "back"}, {key: "q", does: "quit"}}
+	}
+	if !p.loading && len(p.apps) == 0 {
+		return []hint{{key: "esc", does: "back"}, {key: "q", does: "quit"}}
 	}
 	return []hint{
 		{key: "↑↓", does: "move"},

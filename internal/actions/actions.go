@@ -29,6 +29,10 @@ type Action struct {
 	// Picker is true for a menu entry that first opens a screen to pick
 	// what to run, such as which apps to install.
 	Picker bool
+	// WebPages is true for a menu entry that runs nothing: it opens a screen
+	// of official web pages to open in the browser, such as the graphics
+	// card app's download page.
+	WebPages bool
 	// Notes are extra things the review screen must say before Y.
 	Notes []string
 

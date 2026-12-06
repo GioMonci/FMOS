@@ -113,6 +113,8 @@ func all() []Action {
 				"change anything.",
 		},
 		installAppsEntry(),
+		updateAppsEntry(),
+		graphicsAppEntry(),
 		{
 			ID:      "network-details",
 			Section: "network",

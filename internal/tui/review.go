@@ -15,6 +15,9 @@ func (m model) chooseAction(action actions.Action) (tea.Model, tea.Cmd) {
 	if action.Picker {
 		return m.openPicker(action)
 	}
+	if action.WebPages {
+		return m.openPages(action), nil
+	}
 	if action.NeedsReview(platform.IsAdmin()) {
 		return m.openReview(action), nil
 	}

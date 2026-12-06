@@ -75,6 +75,12 @@ Live at https://giomonci.github.io/FMOS/, with a download page and a help
 page. A small script picks the right download for each computer. Checked on a
 phone, Windows, and macOS.
 
+### 10b. One-page website
+The site became one simple page: the download, the real main screen, what
+FMOS does, and getting started. Dark by default, light when the browser asks
+for it, with a button that remembers the choice. The help page's answers
+moved to the README. Checked on 2026-12-06.
+
 ### 11. Test the first release with friends
 On 2026-10-26, a friend installed FMOS from the website without help. On
 2026-11-27, v0.1.1 updated itself to v0.1.2. On 2026-12-01, a second friend's
@@ -136,6 +142,16 @@ its speech bubble above it. The devil keeps its "eViL" signature, and the
 cow was drawn for FMOS. Every checklist item passed on Windows on
 2026-12-06, and both archive pieces are credited with their source pages.
 
+### 15f. Mascot eyes and blinking
+The devil's eyes sit in its eye sockets and change with where it looks
+(`^ ^`, `< <`, `> >`). All three mascots blink (`- -`) twice about every 11
+seconds on the main screen. Checked on Windows on 2026-12-06.
+
+### 15g. Delete old logs
+Logs > Delete old logs deletes earlier sessions' `fmos-*.txt` logs after Y,
+always keeps the current session's log, and notes it in that log. Checked on
+Windows on 2026-12-06.
+
 ## Phase 4: Windows Tools
 
 ### 16a. Install apps (winget)
@@ -147,3 +163,17 @@ command; installs run silently, accept the license terms, and one failing
 does not stop the others. Declining an installer's Windows permission
 prompt cancels that app cleanly. Every checklist item passed on Windows on
 2026-12-06.
+
+### 16b. Graphics card app
+Tools > Graphics card app matches the System panel's GPU names to NVIDIA
+App, AMD Software: Adrenalin Edition, or Intel Driver & Support Assistant
+(all three when it cannot tell) and opens the official page in the browser,
+noted in the log. The matching (`actions.MatchGPUApps`) is shared for step
+18. Checked on Windows on 2026-12-06.
+
+### 16c. Update apps (winget)
+Tools > Update apps lists `winget upgrade --source winget` (read by column
+position) with nothing ticked, then runs one `winget upgrade --id <ID>
+--exact ...` per ticked app after the review and Y, never `--all`. Every
+checklist item passed on Windows on 2026-12-06, including a real update, a
+declined permission prompt, and the "everything is up to date" screen.

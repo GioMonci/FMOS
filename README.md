@@ -23,13 +23,15 @@ what they found, and keeps a log you can send to someone helping you.
 | **OS Repair > Check drive health** | Asks your drives whether they report a hardware problem | Windows |
 | **OS Repair > Scan drive C: for errors** | Checks the Windows drive for file system errors (CHKDSK, read-only) | Windows |
 | **Tools > Install apps** | Pick apps (Firefox, Chrome, Discord, Steam, VS Code, Git, 7-Zip, VLC) and install them with winget. You review the exact commands and press Y; installs run silently and accept each app's license terms | Windows |
+| **Tools > Update apps** | Lists the apps winget can update and updates the ones you tick. Nothing is ticked for you, and FMOS never updates everything at once | Windows |
+| **Tools > Graphics card app** | Finds who made your graphics card and opens the official download page for its app (NVIDIA App, AMD Software: Adrenalin Edition, or Intel Driver & Support Assistant). FMOS itself downloads nothing | Windows |
 | **Network > Show network details** | Lists your network adapters and addresses | All |
 | **Logs** | Saves a log of every session, and deletes old ones when you ask | All |
 | **Updates** | Checks for a new FMOS version and installs it when you choose | All (Linux: check only) |
 | **Mascot** | A talking, blinking mascot on the main screen (a skull, a devil, or a cow) that shares PC tips and how your scans went, and a short intro when FMOS opens (any key skips it). Pick one, or turn either off, in the Mascot menu | All |
 
-**Coming next:** updating apps (winget), graphics card apps, driver and
-Microsoft Store updates, Microsoft Defender scans, and network speed checks.
+**Coming next:** driver and Microsoft Store updates, Microsoft Defender
+scans, and network speed checks.
 
 ## Getting FMOS
 

@@ -13,8 +13,12 @@ type App struct {
 	Description string // one plain-English line about it
 }
 
-// InstallAppsID is the ID of the "Install apps" menu entry.
-const InstallAppsID = "install-apps"
+// InstallAppsID and UpdateAppsID are the IDs of the "Install apps" and
+// "Update apps" menu entries.
+const (
+	InstallAppsID = "install-apps"
+	UpdateAppsID  = "update-apps"
+)
 
 // ErrNoPackageManager means the package manager FMOS installs apps with
 // (winget on Windows) is not on this computer.

@@ -23,42 +23,17 @@ then move the step to `done.md` with a short summary.
   already handed out only gain this protection once they update to a version
   that checks signatures.
 
+## Check at the next release
+
+- [ ] The Updates screen links to the release page instead of showing the
+  release notes (built after 0.1.4). After publishing 0.1.5, open a
+  `0.1.5-dev` build's Updates screen: it should offer 0.1.5, show the link,
+  and fit the window. Copies up to 0.1.4 still print the notes, so keep
+  release notes to a few short lines.
+
 ## Phase 3: Windows OS Repair
 
 ## Phase 4: Windows Tools
-
-### 16. [ ] Install and update software with winget
-
-Three choices in the Tools section, built in this order.
-
-- **16a. Install apps.** Done; see `done.md`.
-- **16b. Graphics card app.** GPU apps are not in winget, so FMOS reads the
-  GPU names it already shows and opens the official page for the matching
-  app: NVIDIA App, AMD Software: Adrenalin Edition, or Intel's driver tool
-  (all of them when it cannot tell). Reused by step 18.
-- **16c. Update apps.** Lists `winget upgrade --source winget` and lets the
-  user tick which apps to update; nothing is ticked by default, and FMOS
-  never uses `--all`. Then `winget upgrade --id <ID> --exact ...` per app,
-  with the same flags as installing.
-
-Decisions:
-
-- Installs run silently (`--silent`): no setup windows to click through.
-- FMOS accepts the license agreements for the user, because winget would
-  otherwise wait for a typed answer. The review screen says so plainly.
-- winget is a Windows "app alias" at
-  `%LOCALAPPDATA%\Microsoft\WindowsApps\winget.exe`, not in System32. FMOS
-  runs it by that full path. If it is missing, FMOS explains and offers to
-  open the Microsoft Store page for App Installer.
-- Only the `winget` source. The Microsoft Store source is step 17.
-
-Checked with read-only commands: all eight winget IDs exist from their real
-publishers. Captured output is plain ASCII. `winget list` and
-`winget upgrade` print full-width tables when FMOS captures them, with
-columns lined up under the header row, so FMOS reads the columns by their
-position, which works in every Windows language. The "you cancelled"
-result (exit code 0x8A15010C) comes from a real run; "Successfully
-installed" still needs a real install log to confirm.
 
 ### 17. [ ] Microsoft Store updates
 

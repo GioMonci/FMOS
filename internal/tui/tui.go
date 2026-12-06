@@ -40,6 +40,7 @@ const (
 	reviewScreen                // what an action will do, before the user confirms
 	taskScreen                  // an action running, or its result
 	pickScreen                  // ticking what an action should work on, such as which apps to install
+	pagesScreen                 // official web pages to open, such as the graphics card app's
 )
 
 // model holds everything FMOS needs to draw itself.
@@ -59,6 +60,7 @@ type model struct {
 	review       actions.Action   // the action on the review screen
 	task         *task            // the action running or last run, if any
 	picker       *pickerState     // the pick screen, while it is open or behind its review
+	pages        pagesState       // the pages screen, while it is open
 	updates      updateState      // checking for and installing a newer FMOS
 	mascot       mascotState      // the character under the System panel
 	intro        *introState      // the opening animation while it plays, or nil
@@ -130,7 +132,7 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateTask(msg)
 	case mascotTickMsg:
 		return m.updateMascot()
-	case installedAppsMsg:
+	case pickerLoadedMsg:
 		return m.updatePicker(msg), nil
 	case introTickMsg:
 		return m.updateIntro()
@@ -161,6 +163,8 @@ func (m model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m.handleReviewKey(key)
 	case pickScreen:
 		return m.handlePickerKey(key)
+	case pagesScreen:
+		return m.handlePagesKey(key)
 	case sectionScreen:
 		return m.handleSectionKey(key)
 	default:

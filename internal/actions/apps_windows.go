@@ -76,6 +76,104 @@ func InstallAction(apps []App) Action {
 	return action
 }
 
+// updateAppsEntry is the "Update apps" menu entry. Choosing it lists the
+// apps winget can update; UpdateAction then builds the real steps.
+func updateAppsEntry() Action {
+	return Action{
+		ID:      UpdateAppsID,
+		Section: "tools",
+		Group:   "Apps",
+		Name:    "Update apps",
+		Description: "Lists the apps winget, Windows' own app installer, can update, and " +
+			"updates the ones you pick. Nothing is picked for you, and FMOS never updates " +
+			"everything at once. Needs internet. You see exactly what will run before " +
+			"anything starts.",
+		Picker: true,
+		Steps: []Step{{
+			Name:    "winget",
+			Program: wingetPath(),
+			Label:   "winget upgrade --id <each app you pick> --exact --source winget --silent",
+		}},
+		ChangesSystem: true,
+		NeedsInternet: true,
+		Independent:   true,
+		Notes: []string{
+			"Close the apps you are updating first. An app that is open may not update, " +
+				"or may close without saving your work.",
+			"Updating means you accept each app's license terms. FMOS accepts them " +
+				"for you (--accept-package-agreements), because winget would otherwise " +
+				"stop and wait for a typed answer.",
+			"Apps update silently, without setup windows. Windows may still ask for " +
+				"permission for some of them.",
+		},
+		AllGood: "Done. Every app you picked is up to date.",
+		NotAllGood: "Not every app was updated (see each one below). The others were " +
+			"not affected. If one keeps failing, update it from inside the app or from " +
+			"its website.",
+	}
+}
+
+// UpdateAction updates the picked apps, one step each.
+func UpdateAction(apps []App) Action {
+	action := updateAppsEntry()
+	action.Picker = false
+	action.Steps = nil
+	for _, app := range apps {
+		action.Steps = append(action.Steps, Step{
+			Name:           app.Name,
+			Program:        wingetPath(),
+			Args:           wingetArgs("upgrade", app.ID),
+			Findings:       wingetUpgradeFindings(),
+			ExitZeroIsGood: true,
+		})
+	}
+	return action
+}
+
+// AvailableUpdates asks winget which apps from its own catalog have a newer
+// version. It only reads. The table's columns are found by position, so it
+// works in every Windows language. Apps whose ID winget cut short are left
+// out, because FMOS cannot update by a partial ID.
+func AvailableUpdates(ctx context.Context) ([]App, error) {
+	command := runner.Command{
+		Program: wingetPath(),
+		Args:    []string{"upgrade", "--source", "winget", "--accept-source-agreements", "--disable-interactivity"},
+	}
+	result := runner.Run(ctx, command, func(string, bool) {})
+	if result.Outcome == runner.NotFound {
+		return nil, ErrNoPackageManager
+	}
+	rows := ParseWingetTable(result.Output)
+	if len(rows) == 0 {
+		switch {
+		case result.Outcome == runner.Finished:
+			return nil, nil // no table: nothing to update
+		case result.Outcome == runner.Failed && uint32(result.ExitCode) == wingetNotInstalled,
+			outputContains(result.Output, "No installed package found"),
+			outputContains(result.Output, "No available upgrade found"):
+			return nil, nil
+		case result.Outcome == runner.Failed:
+			return nil, fmt.Errorf("winget could not list updates (exit code %s)", result.ExitCodeText())
+		default:
+			return nil, result.Err
+		}
+	}
+
+	var apps []App
+	for _, row := range rows {
+		if row.Available == "" {
+			continue
+		}
+		apps = append(apps, App{
+			Name:        row.Name,
+			ID:          row.ID,
+			Category:    "Updates available",
+			Description: row.Version + " → " + row.Available,
+		})
+	}
+	return apps, nil
+}
+
 // wingetNotInstalled is the exit code winget gives when it finds no
 // installed package matching the ID (APPINSTALLER_CLI_ERROR_NO_APPLICATIONS_FOUND).
 const wingetNotInstalled = 0x8A150014
@@ -206,4 +304,29 @@ func wingetInstallFindings() []Finding {
 		{Phrase: "Successfully installed", Meaning: "Installed.", Good: true},
 		{Phrase: "Found an existing package already installed", Meaning: "It was already installed.", Good: true},
 	}
+}
+
+// wingetUpgradeFindings explains what `winget upgrade` printed: the install
+// failures, one upgrade-only failure, then the good results, so a failure is
+// never reported as success. winget reports a finished update with the same
+// "Successfully installed" as an install. The upgrade-only phrases are
+// winget's own English messages, not yet seen in a real FMOS run; the exit
+// code still decides when none match.
+func wingetUpgradeFindings() []Finding {
+	var failures []Finding
+	for _, finding := range wingetInstallFindings() {
+		if !finding.Good {
+			failures = append(failures, finding)
+		}
+	}
+	return append(failures,
+		Finding{
+			Phrase: "install technology is different",
+			Meaning: "winget cannot update this app, because the new version installs in a " +
+				"different way. Update it from inside the app or from its website.",
+		},
+		Finding{Phrase: "Successfully installed", Meaning: "Updated.", Good: true},
+		Finding{Phrase: "No available upgrade found", Meaning: "It was already up to date.", Good: true},
+		Finding{Phrase: "No newer package versions are available", Meaning: "It was already up to date.", Good: true},
+	)
 }

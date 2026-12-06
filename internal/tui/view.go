@@ -64,6 +64,8 @@ func (m model) render() string {
 		body = m.renderReview(width, height)
 	case pickScreen:
 		body = m.renderPicker(width, height)
+	case pagesScreen:
+		body = m.renderPages(width, height)
 	case sectionScreen:
 		body = m.renderSection(width, height)
 	default:
@@ -117,6 +119,8 @@ func (m model) breadcrumb() string {
 		crumbs = append(crumbs, mutedStyle.Render(m.section().title), titleStyle.Render(m.task.action.Name))
 	case pickScreen:
 		crumbs = append(crumbs, mutedStyle.Render(m.section().title), titleStyle.Render(m.picker.action.Name))
+	case pagesScreen:
+		crumbs = append(crumbs, mutedStyle.Render(m.section().title), titleStyle.Render(m.pages.action.Name))
 	default:
 		return ""
 	}
@@ -386,6 +390,9 @@ func (m model) actionDetailLines(action actions.Action, width int) []string {
 	lines = append(lines, wrapLines(tags(action), width)...)
 	lines = append(lines, "")
 	lines = append(lines, wrapLines(action.Description, width)...)
+	if action.WebPages {
+		return append(lines, m.pagesDetailLines(width)...)
+	}
 	lines = append(lines, "", headingStyle.Render("WHAT IT RUNS"))
 
 	usesLabel := false
@@ -453,6 +460,8 @@ func (m model) keyHints() []hint {
 		return m.reviewKeyHints()
 	case m.screen == pickScreen:
 		return m.pickerKeyHints()
+	case m.screen == pagesScreen:
+		return m.pagesKeyHints()
 	case m.screen == sectionScreen && m.section().id == "logs" && m.logsAvailable():
 		return m.logsKeyHints()
 	case m.screen == sectionScreen && m.section().id == "updates" && m.updates.installing:
@@ -464,7 +473,10 @@ func (m model) keyHints() []hint {
 	case m.screen == sectionScreen && len(actions.InSection(m.section().id)) > 0:
 		chosen := actions.InSection(m.section().id)[m.actionCursor]
 		enter := hint{key: "enter", does: "run"}
-		if chosen.NeedsReview(platform.IsAdmin()) {
+		switch {
+		case chosen.WebPages:
+			enter.does = "open"
+		case chosen.NeedsReview(platform.IsAdmin()):
 			enter.does = "review"
 		}
 		hints := []hint{{key: "↑↓", does: "move"}, enter}
