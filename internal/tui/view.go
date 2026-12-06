@@ -26,7 +26,11 @@ const (
 const labelWidth = 8
 
 func (m model) View() tea.View {
-	v := tea.NewView(m.render())
+	content := m.render()
+	if m.intro != nil {
+		content = m.renderIntro()
+	}
+	v := tea.NewView(content)
 	v.AltScreen = true
 	v.WindowTitle = "FMOS"
 	return v
@@ -169,18 +173,38 @@ const (
 	menuColumnWidth = 24
 	// minSystemWidth keeps the PC details from wrapping badly next to the mascot.
 	minSystemWidth = 50
+	// minStackedWidth is the narrowest the menu and System panel get when
+	// they are stacked next to a wide mascot.
+	minStackedWidth = 56
+	// minBubbleColumn is the narrowest speech bubble above a mascot.
+	minBubbleColumn = 34
 )
 
-// menuWithMascot is the main screen when the skull has room for its own
-// column: the menu on the left, the PC details in the middle with the
-// skull's speech bubble under them, and the skull on the right. It returns
-// false when the window is too small for that.
+// menuWithMascot is the main screen with the mascot, in whichever of two
+// layouts fits: a tall, narrow mascot (the skull) gets a column beside the
+// PC details, with its speech bubble under them; a wide, short one (the
+// devil) goes on the right with its bubble above it, and the menu and PC
+// details stack on the left. It returns false when neither fits.
 func (m model) menuWithMascot(titles []string, width, height int) (string, bool) {
-	systemWidth := width - menuColumnWidth - 1 - mascotColumnWidth
+	art := m.mascot.art()
+	if art == nil {
+		return "", false
+	}
+	if layout, ok := m.mascotBesideDetails(titles, art, width, height); ok {
+		return layout, true
+	}
+	return m.mascotBesideStack(titles, art, width, height)
+}
+
+// mascotBesideDetails is the menu on the left, the PC details in the middle
+// with the speech bubble under them, and the mascot in a column on the right.
+func (m model) mascotBesideDetails(titles []string, art *mascotArt, width, height int) (string, bool) {
+	columnWidth := art.width + 2
+	systemWidth := width - menuColumnWidth - 1 - columnWidth
 	if systemWidth < minSystemWidth {
 		return "", false
 	}
-	column, ok := m.mascotColumn(height)
+	column, ok := m.mascotColumn(columnWidth, height, false)
 	if !ok {
 		return "", false
 	}
@@ -192,7 +216,7 @@ func (m model) menuWithMascot(titles []string, width, height int) (string, bool)
 	systemInner, systemRows := boxInner(systemWidth, height)
 	body := m.systemPanelBody(systemInner)
 	// The bubble reaches the box's right edge, so its tail points across at
-	// the skull. It is left out when there is no room for it.
+	// the mascot. It is left out when there is no room for it.
 	bubble := m.mascotBubble(systemInner + 2)
 	if lipgloss.Height(body)+1+len(bubble) <= systemRows {
 		body += "\n\n" + strings.Join(bubble, "\n")
@@ -203,6 +227,40 @@ func (m model) menuWithMascot(titles []string, width, height int) (string, bool)
 		box("System", body, systemWidth, height, lipgloss.BrightBlack),
 		column,
 	), true
+}
+
+// mascotBesideStack is the menu above the PC details on the left, and the
+// mascot on the right with its speech bubble above it.
+func (m model) mascotBesideStack(titles []string, art *mascotArt, width, height int) (string, bool) {
+	columnWidth := max(art.width, minBubbleColumn) + 1
+	leftWidth := width - columnWidth - 1
+	if leftWidth < minStackedWidth {
+		return "", false
+	}
+	column, ok := m.mascotColumn(columnWidth, height, true)
+	if !ok {
+		return "", false
+	}
+
+	// The menu box is sized for its longest description, so the System
+	// panel below it does not jump as the selection moves.
+	menuInner, _ := boxInner(leftWidth, height)
+	descriptionLines := 0
+	for _, item := range menuItems {
+		descriptionLines = max(descriptionLines, len(wrapLines(item.description, menuInner)))
+	}
+	menuHeight := len(titles) + 1 + descriptionLines + boxFrameHeight + 2
+	systemHeight := height - menuHeight
+	systemInner, systemRows := boxInner(leftWidth, systemHeight)
+	details := m.systemPanelBody(systemInner)
+	if systemHeight < 6 || lipgloss.Height(details) > systemRows {
+		return "", false // the PC details would be cut off
+	}
+	menuBody := choiceList(titles, m.cursor) + "\n\n" +
+		mutedStyle.Width(menuInner).Render(m.section().description)
+	left := box("Menu", menuBody, leftWidth, menuHeight, accent) + "\n" +
+		box("System", details, leftWidth, systemHeight, lipgloss.BrightBlack)
+	return lipgloss.JoinHorizontal(lipgloss.Top, left, " ", column), true
 }
 
 // choiceList draws a list where the selected entry is highlighted and marked

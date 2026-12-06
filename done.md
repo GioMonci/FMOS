@@ -118,3 +118,11 @@ code and the README. Its eyes look around and its jaw moves while it shares
 PC tips and says how scans went. The Mascot menu picks Skull or None, saved
 in a small settings file next to the logs. Every checklist item passed on
 Windows on 2026-12-05.
+
+### 15d. Intro animation
+When FMOS opens, scrambled characters decode into the dcau skull and "FMOS"
+in block letters, then the finished logo stays for a few seconds. Any key
+skips it, it never plays when FMOS reopens itself, and the Mascot menu turns
+it off. The main screen also gained a clock, and the skull got its own
+column so it fits a default 120x30 window. Every checklist item passed on
+Windows on 2026-12-05.

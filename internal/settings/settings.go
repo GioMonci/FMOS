@@ -15,7 +15,8 @@ import (
 
 // Settings are the choices FMOS remembers.
 type Settings struct {
-	Mascot string `json:"mascot,omitempty"` // a mascot ID such as "skull", or "none"
+	Mascot    string `json:"mascot,omitempty"`    // a mascot ID such as "skull", or "none"
+	SkipIntro bool   `json:"skipIntro,omitempty"` // true when the intro animation is turned off
 }
 
 const (

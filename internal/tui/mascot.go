@@ -19,7 +19,8 @@ type mascotChoice struct {
 	id          string // saved in the settings file; never rename it
 	name        string
 	description string
-	credit      string // who made the art and where it is from, or ""
+	credit      string     // who made the art and where it is from, or ""
+	art         *mascotArt // nil for None
 }
 
 const defaultMascot = "skull"
@@ -31,6 +32,21 @@ var mascotChoices = []mascotChoice{
 		description: "A friendly skull that shares PC tips and tells you how your scans went.",
 		credit: "\"Skull\" by Daniel C Au, from the ASCII Art Archive:\n" +
 			"https://www.asciiart.eu/mythology/skeletons",
+		art: &skullArt,
+	},
+	{
+		id:          "devil",
+		name:        "Devil",
+		description: "A grinning devil with glowing eyes. It needs a wide window.",
+		credit:      "By the artist who signs as eViL; the signature stays on the art.",
+		art:         &devilArt,
+	},
+	{
+		id:          "cow",
+		name:        "Cow",
+		description: "A calm cow that keeps an eye on things.",
+		credit:      "Drawn for FMOS.",
+		art:         &cowArt,
 	},
 	{id: "none", name: "None", description: "No mascot. The main screen shows only your PC's details."},
 }
@@ -56,7 +72,7 @@ const (
 	// keeps the clock in the header current.
 	mascotSlowTick = time.Second
 	// tipEvery is how many ticks a finished message stays before the next tip.
-	tipEvery = 180 // about 18 seconds
+	tipEvery = 100 // about 10 seconds
 )
 
 func tickMascot(every time.Duration) tea.Cmd {
@@ -65,11 +81,10 @@ func tickMascot(every time.Duration) tea.Cmd {
 
 // loadMascot reads the saved mascot choice, using the default when nothing
 // valid is saved.
-func loadMascot() mascotState {
+func loadMascot(saved settings.Settings) mascotState {
 	state := mascotState{id: defaultMascot,
 		message: "Hi! Pick something from the menu, and I'll explain what it does before anything runs."}
-	saved, err := settings.Load()
-	if err == nil && validMascot(saved.Mascot) {
+	if validMascot(saved.Mascot) {
 		state.id = saved.Mascot
 	}
 	return state
@@ -97,6 +112,9 @@ func validMascot(id string) bool {
 // updateMascot moves the mascot along: letters appear a few at a time while
 // it talks, and after a while it shares the next tip.
 func (m model) updateMascot() (tea.Model, tea.Cmd) {
+	if m.intro != nil {
+		return m, tickMascot(mascotTick) // it starts talking once the intro ends
+	}
 	if m.screen != menuScreen || m.mascot.id == "none" {
 		return m, tickMascot(mascotSlowTick)
 	}
@@ -142,148 +160,64 @@ var mascotTips = []string{
 	"Only press Yes on an Administrator prompt when you started what asked for it.",
 }
 
-// skullArt is a skull picture. Every line is width columns wide. The
-// eye row is drawn in code, so the eyes can look around, and the gap line
-// goes between the upper teeth and the jaw while the skull talks.
-type skullArt struct {
-	width  int
-	top    []string                // above the eye row
-	eyes   func(look int) []string // the eye row in pieces: bone, eye, bone, eye, bone
-	middle []string                // below the eye row, down to the upper teeth
-	gap    string                  // the open mouth
-	jaw    []string                // the lower jaw, which drops while talking
-
-	signature string // the artist's initials, shown beside the chin
-}
-
-// height is the art's height with its mouth open, the tallest it gets.
-func (a skullArt) height() int {
-	return len(a.top) + 1 + len(a.middle) + 1 + len(a.jaw)
-}
-
-// fullSkull is a skull by Daniel C. Au (dcau) from an ASCII art archive,
-// with its anatomy labels taken off. The archive asks that artists'
-// initials stay on their work, so it carries his signature.
-var fullSkull = skullArt{
-	width:     33,
-	signature: "-dcau",
-	top: []string{
-		"          _,.---,---.,_          ",
-		"      ,;~'             '~;,      ",
-		"    ,;                     ;,    ",
-		"   ;                         ;   ",
-		"  ,'                         ',  ",
-		" ,;                           ;, ",
-		" ; ;      .           .      ; | ",
-		" | ;   ______       ______   ; | ",
-		" |  '/~\"     ~\" . \"~     \"~\\'  | ",
-		" |  ~  ,-~~~^~, | ,~^~~~-,  ~  | ",
-	},
-	eyes: func(look int) []string {
-		left := []string{"  o     ", "    o   ", "      o "}[look+1]
-		right := []string{" o      ", "   o    ", "     o  "}[look+1]
-		return []string{"  |   |", left, "}:{", right, "|   |  "}
-	},
-	middle: []string{
-		"  |   l       / | \\       !   |  ",
-		"  .~  (__,.--\" .^. \"--.,__)  ~.  ",
-		"  |    ----;' / | \\ `;----    |  ",
-		"   \\__.       \\/^\\/       .__/   ",
-		"    V| \\                 / |V    ",
-		"     | |T~\\___!___!___/~T| |     ",
-		"     | |`IIII_I_I_I_IIII'| |     ",
-	},
-	gap: "     | |                 | |     ",
-	jaw: []string{
-		"     |  \\,III I I I III,/  |     ",
-		"      \\   `~~~~~~~~~~'    /      ",
-		"        \\   .       .   /        ",
-		"          \\.    ^    ./          ",
-		"            ^~~~^~~~^            ",
-	},
-}
-
-// lines draws the skull in colour. look is -1, 0, or 1 for where its eyes
-// point; open drops its jaw by one line. It always returns height() lines,
-// so the layout does not jump while the skull talks.
-func (a skullArt) lines(look int, open bool) []string {
-	bone := lipgloss.NewStyle().Foreground(lipgloss.BrightWhite)
-	eye := lipgloss.NewStyle().Bold(true).Foreground(lipgloss.BrightRed)
-
-	var lines []string
-	for _, line := range a.top {
-		lines = append(lines, bone.Render(line))
-	}
-	pieces := a.eyes(look)
-	eyeRow := ""
-	for i, piece := range pieces {
-		if i%2 == 1 {
-			piece = strings.Replace(piece, "o", eye.Render("o"), 1)
-		} else {
-			piece = bone.Render(piece)
+// art is the chosen mascot's picture, or nil when there is no mascot.
+func (s mascotState) art() *mascotArt {
+	for _, choice := range mascotChoices {
+		if choice.id == s.id {
+			return choice.art
 		}
-		eyeRow += piece
 	}
-	lines = append(lines, eyeRow)
-	for _, line := range a.middle {
-		lines = append(lines, bone.Render(line))
-	}
-	if open {
-		lines = append(lines, bone.Render(a.gap))
-	}
-	for i, line := range a.jaw {
-		if i == len(a.jaw)-1 && a.signature != "" {
-			cut := a.width - len(a.signature) - 2
-			lines = append(lines, bone.Render(line[:cut])+mutedStyle.Render(a.signature)+"  ")
-			continue
-		}
-		lines = append(lines, bone.Render(line))
-	}
-	for len(lines) < a.height() {
-		lines = append(lines, strings.Repeat(" ", a.width))
-	}
-	return lines
+	return nil
 }
 
-// mascotColumnWidth is the width of the main screen's mascot column: the
-// skull and a column of space on each side.
-const mascotColumnWidth = 35
+// mascotLook and mascotOpen are where the mascot's eyes point and whether
+// its mouth is open in the current frame.
+func (s mascotState) look() int  { return []int{0, -1, 0, 1}[(s.frame/30)%4] }
+func (s mascotState) open() bool { return s.talking() && s.frame%2 == 0 }
 
-// mascotColumn draws the skull for its own column on the right of the main
-// screen. It returns false when the skull is taller than rows.
-func (m model) mascotColumn(rows int) (string, bool) {
-	mascot := m.mascot
-	art := fullSkull
-	if mascot.id == "none" || art.height() > rows {
+// mascotColumn draws the mascot in a column width columns wide and rows
+// lines tall, centred from top to bottom, with the speech bubble above it
+// when withBubble is true. It returns false when it does not fit.
+func (m model) mascotColumn(width, rows int, withBubble bool) (string, bool) {
+	art := m.mascot.art()
+	if art == nil || art.width+1 > width {
 		return "", false
 	}
-	look := []int{0, -1, 0, 1}[(mascot.frame/30)%4]
-	open := mascot.talking() && mascot.frame%2 == 0
-	// Centred from top to bottom when the window is taller than the skull.
-	lines := make([]string, (rows-art.height())/2)
-	for _, line := range art.lines(look, open) {
+	var bubble []string
+	if withBubble {
+		bubble = speechBubble(m.mascot.message, m.mascot.shown, width-1, tailDown)
+	}
+	if len(bubble)+art.height() > rows {
+		return "", false
+	}
+
+	lines := make([]string, (rows-len(bubble)-art.height())/2)
+	for _, line := range bubble {
 		lines = append(lines, " "+line)
 	}
-	return lipgloss.NewStyle().Width(mascotColumnWidth).Render(strings.Join(lines, "\n")), true
+	indent := strings.Repeat(" ", 1+(width-1-art.width)/2)
+	for _, line := range art.lines(m.mascot.look(), m.mascot.open()) {
+		lines = append(lines, indent+line)
+	}
+	return lipgloss.NewStyle().Width(width).Render(strings.Join(lines, "\n")), true
 }
 
-// mascotBubble is what the skull is saying, for under the PC details, with
-// its tail pointing right at the skull's column. It is width columns wide.
+// mascotBubble is what the mascot is saying, for under the PC details, with
+// its tail pointing right at the mascot's column. It is width columns wide.
 func (m model) mascotBubble(width int) []string {
 	return speechBubble(m.mascot.message, m.mascot.shown, width, tailRight)
 }
 
-// mascotBlock is the mascot for windows too small for its column: only the
-// speech bubble, with a tip on how to see the skull, under the System
+// mascotBlock is the mascot for windows too small to show it: only the
+// speech bubble, with a tip on how to see the mascot, under the System
 // panel. It returns "" when even that does not fit in rows lines.
 func (m model) mascotBlock(width, rows int) string {
-	mascot := m.mascot
-	if mascot.id == "none" {
+	if m.mascot.id == "none" {
 		return ""
 	}
-	lines := speechBubble(mascot.message, mascot.shown, min(width, 50), tailNone)
+	lines := speechBubble(m.mascot.message, m.mascot.shown, min(width, 50), tailNone)
 	lines = append(lines, mutedStyle.Width(min(width, 50)).Render(
-		"Make the window bigger, or press Ctrl and - to zoom out, to see the skull."))
+		"Make the window bigger, or press Ctrl and - to zoom out, to see the mascot."))
 	if lipgloss.Height(strings.Join(lines, "\n")) > rows {
 		return ""
 	}
@@ -296,12 +230,13 @@ type bubbleTail int
 const (
 	tailNone  bubbleTail = iota
 	tailRight            // from the right edge, at the mascot beside it
+	tailDown             // from the bottom edge, down at the mascot below
 )
 
 // speechBubble draws the message in a box width columns wide, wrapped to
 // fit. Only the first shown letters are visible, but the box is sized for
 // the whole message so it does not grow while the mascot talks. A tail on
-// the right takes the last three columns.
+// the right takes the last three columns; a tail down adds a line.
 func speechBubble(message string, shown, width int, tail bubbleTail) []string {
 	boxWidth := width
 	if tail == tailRight {
@@ -330,14 +265,19 @@ func speechBubble(message string, shown, width int, tail bubbleTail) []string {
 		lines = append(lines, border.Render("│ ")+text.Render(visible)+
 			strings.Repeat(" ", textWidth-lipgloss.Width(visible))+edge)
 	}
-	return append(lines, border.Render("└"+strings.Repeat("─", textWidth+2)+"┘")+pad)
+	if tail != tailDown {
+		return append(lines, border.Render("└"+strings.Repeat("─", textWidth+2)+"┘")+pad)
+	}
+	at := boxWidth / 2
+	bottom := "└" + strings.Repeat("─", at-1) + "┬" + strings.Repeat("─", boxWidth-at-2) + "┘"
+	return append(lines, border.Render(bottom), border.Render(strings.Repeat(" ", at)+"│"))
 }
 
 // mascotSectionBody is the Mascot screen, fitted to width columns and rows
 // lines: the choices, what the selected one is and who made it, and a still
 // picture of it on the right when there is room.
 func (m model) mascotSectionBody(width, rows int) string {
-	names := make([]string, 0, len(mascotChoices))
+	names := make([]string, 0, len(mascotChoices)+1)
 	for _, choice := range mascotChoices {
 		name := choice.name
 		if choice.id == m.mascot.id {
@@ -345,7 +285,23 @@ func (m model) mascotSectionBody(width, rows int) string {
 		}
 		names = append(names, name)
 	}
-	chosen := mascotChoices[m.actionCursor]
+	introSwitch := "Intro animation: On"
+	if m.skipIntro {
+		introSwitch = "Intro animation: Off"
+	}
+	names = append(names, introSwitch)
+
+	var chosen mascotChoice
+	if m.actionCursor < len(mascotChoices) {
+		chosen = mascotChoices[m.actionCursor]
+	} else {
+		action := "turn it off"
+		if m.skipIntro {
+			action = "turn it on"
+		}
+		chosen.description = "A short animation when FMOS opens. Any key skips it. " +
+			"Press Enter to " + action + "."
+	}
 	text := "Pick who keeps you company on the main screen.\n\n" +
 		choiceList(names, m.actionCursor) + "\n\n" + chosen.description
 	if chosen.credit != "" {
@@ -357,14 +313,13 @@ func (m model) mascotSectionBody(width, rows int) string {
 	}
 
 	const gap = 4
-	art := fullSkull
-	textWidth := width - art.width - gap
-	if chosen.id != "skull" || textWidth < 30 || art.height()-1 > rows {
+	art := chosen.art
+	if art == nil || width-art.width-gap < 30 || art.height()-1 > rows {
 		return lipgloss.NewStyle().Width(width).Render(text)
 	}
 	picture := strings.Join(art.lines(0, false)[:art.height()-1], "\n")
 	return lipgloss.JoinHorizontal(lipgloss.Top,
-		lipgloss.NewStyle().Width(textWidth).Render(text),
+		lipgloss.NewStyle().Width(width-art.width-gap).Render(text),
 		strings.Repeat(" ", gap),
 		picture,
 	)
@@ -372,6 +327,9 @@ func (m model) mascotSectionBody(width, rows int) string {
 
 // chooseMascot switches to the selected mascot and saves the choice.
 func (m model) chooseMascot() model {
+	if m.actionCursor == len(mascotChoices) {
+		return m.toggleIntro()
+	}
 	choice := mascotChoices[m.actionCursor]
 	m.mascot.id = choice.id
 	saved, _ := settings.Load() // keep any other saved choices; a damaged file is replaced
@@ -382,5 +340,23 @@ func (m model) chooseMascot() model {
 		return m
 	}
 	m.mascot.saveNote = "Saved. FMOS will remember this next time."
+	return m
+}
+
+// toggleIntro turns the opening animation on or off, and saves the choice.
+func (m model) toggleIntro() model {
+	m.skipIntro = !m.skipIntro
+	state := "on"
+	if m.skipIntro {
+		state = "off"
+	}
+	saved, _ := settings.Load() // keep any other saved choices; a damaged file is replaced
+	saved.SkipIntro = m.skipIntro
+	if err := settings.Save(saved); err != nil {
+		m.mascot.saveNote = "The intro is " + state + " for now, but FMOS could not save the " +
+			"choice for next time: " + err.Error()
+		return m
+	}
+	m.mascot.saveNote = "Saved. The intro is " + state + "."
 	return m
 }

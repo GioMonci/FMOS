@@ -24,7 +24,7 @@ what they found, and keeps a log you can send to someone helping you.
 | **Network > Show network details** | Lists your network adapters and addresses | All |
 | **Logs** | Saves a log of every session | All |
 | **Updates** | Checks for a new FMOS version and installs it when you choose | All (Linux: check only) |
-| **Mascot** | A talking skull on the main screen that shares PC tips and how your scans went. Pick another (or none) in the Mascot menu | All |
+| **Mascot** | A talking mascot on the main screen (a skull, a devil, or a cow) that shares PC tips and how your scans went, and a short intro when FMOS opens (any key skips it). Pick one, or turn either off, in the Mascot menu | All |
 
 **Coming next:** installing and updating apps (winget), driver and Microsoft
 Store updates, Microsoft Defender scans, and network speed checks.
@@ -175,4 +175,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 FMOS is licensed under the [GNU General Public License v3.0](LICENSE).
 
-The skull mascot is "Skull" by Daniel C Au (dcau), from the [ASCII Art Archive](https://www.asciiart.eu/mythology/skeletons), with its labels removed. The art is his, not covered by FMOS's license.
+Mascot art: the skull is "Skull" by Daniel C Au (dcau), from the [ASCII Art Archive](https://www.asciiart.eu/mythology/skeletons), with its labels removed. The devil is by the artist who signs as eViL. Their art is theirs, not covered by FMOS's license, and keeps their signatures. The cow was drawn for FMOS.

@@ -10,6 +10,7 @@ import (
 	"github.com/GioMonci/FMOS/internal/actions"
 	"github.com/GioMonci/FMOS/internal/logging"
 	"github.com/GioMonci/FMOS/internal/platform"
+	"github.com/GioMonci/FMOS/internal/settings"
 	"github.com/GioMonci/FMOS/internal/sysinfo"
 )
 
@@ -59,23 +60,31 @@ type model struct {
 	task         *task            // the action running or last run, if any
 	updates      updateState      // checking for and installing a newer FMOS
 	mascot       mascotState      // the character under the System panel
+	intro        *introState      // the opening animation while it plays, or nil
+	skipIntro    bool             // the intro is turned off in the Mascot menu
 
 	restartedAsAdmin bool // FMOS is closing because a new copy opened as Administrator
 }
 
 func newModel(opts Options) model {
 	// 80x24 is a safe guess until the terminal reports its real size.
+	saved, _ := settings.Load() // a missing or damaged file means the defaults
 	m := model{
-		version: opts.Version,
-		width:   80,
-		height:  24,
-		log:     opts.Log,
-		logErr:  opts.LogErr,
-		updates: updateState{checking: true},
-		mascot:  loadMascot(),
+		version:   opts.Version,
+		width:     80,
+		height:    24,
+		log:       opts.Log,
+		logErr:    opts.LogErr,
+		updates:   updateState{checking: true},
+		mascot:    loadMascot(saved),
+		skipIntro: saved.SkipIntro,
 	}
 	if action, ok := actions.Find(opts.OpenAction); ok {
-		m = m.openReview(action)
+		// FMOS reopened itself, for example as Administrator: no intro.
+		return m.openReview(action)
+	}
+	if !m.skipIntro {
+		m.intro = newIntro(m.version, m.mascot.art())
 	}
 	return m
 }
@@ -92,7 +101,11 @@ func loadSystemInfo() tea.Msg {
 }
 
 func (m model) Init() tea.Cmd {
-	return tea.Batch(loadSystemInfo, checkForUpdates(m.version), cleanUpAfterUpdate, tickMascot(mascotTick))
+	cmds := []tea.Cmd{loadSystemInfo, checkForUpdates(m.version), cleanUpAfterUpdate, tickMascot(mascotTick)}
+	if m.intro != nil {
+		cmds = append(cmds, tickIntro())
+	}
+	return tea.Batch(cmds...)
 }
 
 func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -111,9 +124,15 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateTask(msg)
 	case mascotTickMsg:
 		return m.updateMascot()
+	case introTickMsg:
+		return m.updateIntro()
 	case updateCheckedMsg, updateInstalledMsg, cleanUpMsg:
 		return m.updateUpdates(msg)
 	case tea.KeyPressMsg:
+		if m.intro != nil {
+			m.intro = nil // any key skips the intro
+			return m, nil
+		}
 		return m.handleKey(msg.String())
 	}
 	return m, nil
@@ -170,7 +189,7 @@ func (m model) handleSectionKey(key string) (tea.Model, tea.Cmd) {
 	sectionActions := actions.InSection(m.section().id)
 	choices := len(sectionActions)
 	if m.section().id == "mascot" {
-		choices = len(mascotChoices)
+		choices = len(mascotChoices) + 1 // the mascots, then the intro switch
 	}
 	switch key {
 	case "q", "ctrl+c":
