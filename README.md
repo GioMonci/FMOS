@@ -175,4 +175,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 FMOS is licensed under the [GNU General Public License v3.0](LICENSE).
 
-Mascot art: the skull is "Skull" by Daniel C Au (dcau), from the [ASCII Art Archive](https://www.asciiart.eu/mythology/skeletons), with its labels removed. The devil is by the artist who signs as eViL. Their art is theirs, not covered by FMOS's license, and keeps their signatures. The cow was drawn for FMOS.
+Mascot art: the skull is "Skull" by Daniel C Au (dcau), from the [ASCII Art Archive](https://www.asciiart.eu/mythology/skeletons), with its labels removed. The devil is untitled, by an unknown artist who signed it eViL, from the [ASCII Art Archive](https://www.asciiart.eu/mythology/devils). Their art is theirs, not covered by FMOS's license, and keeps their signatures. The cow was drawn for FMOS.

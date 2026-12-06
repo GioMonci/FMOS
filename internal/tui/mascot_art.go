@@ -123,7 +123,8 @@ var skullArt = mascotArt{
 	},
 }
 
-// devilArt is a devil signed "eViL". The signature stays on the art.
+// devilArt is an untitled devil by an unknown artist who signed it "eViL",
+// from the ASCII Art Archive (mythology/devils). The signature stays on the art.
 var devilArt = mascotArt{
 	width:     60,
 	signature: "eViL",

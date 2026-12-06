@@ -38,8 +38,9 @@ var mascotChoices = []mascotChoice{
 		id:          "devil",
 		name:        "Devil",
 		description: "A grinning devil with glowing eyes. It needs a wide window.",
-		credit:      "By the artist who signs as eViL; the signature stays on the art.",
-		art:         &devilArt,
+		credit: "Untitled, by an unknown artist who signed it eViL, from the\n" +
+			"ASCII Art Archive: https://www.asciiart.eu/mythology/devils",
+		art: &devilArt,
 	},
 	{
 		id:          "cow",

@@ -126,3 +126,11 @@ skips it, it never plays when FMOS reopens itself, and the Mascot menu turns
 it off. The main screen also gained a clock, and the skull got its own
 column so it fits a default 120x30 window. Every checklist item passed on
 Windows on 2026-12-05.
+
+### 15e. More mascots: a devil and a cow
+The Mascot menu offers Skull, Devil, Cow, and None, each with its own art,
+used on the main screen, the Mascot screen, and in the intro. Tall mascots
+get a column beside the PC details; the wide devil goes on the right with
+its speech bubble above it. The devil keeps its "eViL" signature, and the
+cow was drawn for FMOS. Every checklist item passed on Windows on
+2026-12-06, and both archive pieces are credited with their source pages.

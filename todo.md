@@ -25,24 +25,6 @@ then move the step to `done.md` with a short summary.
 
 ## Phase 3: Windows OS Repair
 
-### 15e. [ ] More mascots: a devil and a cow
-
-**Built (2026-12-06).** The Mascot menu now offers Skull, Devil, Cow, and
-None. Each mascot brings its own art (`internal/tui/mascot_art.go`), and the
-main screen, the Mascot screen, and the intro all use the chosen one. A tall,
-narrow mascot (skull, cow) gets a column beside the PC details; a wide, short
-one (the devil, 60 columns) goes on the right with its speech bubble above
-it, and the menu and PC details stack on the left. Both fit a 120x30 window.
-The devil keeps its "eViL" signature; the cow was drawn for FMOS.
-
-To verify on Windows:
-
-- [ ] Mascot > Devil and Mascot > Cow: each shows on the main screen at
-  120x30, talks, and its eyes glow (the cow's also look around).
-- [ ] The intro shows the chosen mascot.
-- [ ] Shrinking the window falls back to just the speech bubble.
-- [ ] The devil's source is confirmed and linked in its credit.
-
 ## Phase 4: Windows Tools
 
 ### 16. [ ] Install and update software with winget
