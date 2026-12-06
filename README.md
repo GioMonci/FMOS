@@ -136,7 +136,9 @@ a problem, back up your files first.
 - **Logs:** every session is saved as a text file, such as
   `fmos-2026-10-22_13-45-10.txt`. To send one to someone helping you, choose
   **Logs > Open logs folder**, quit FMOS, and send the newest file. Logs
-  include your user name, so only share them with people you trust.
+  include your user name, so only share them with people you trust. To clear
+  out earlier sessions' logs, choose **Logs > Delete old logs** and press
+  **Y**; the current session's log is kept.
 - **Removing FMOS:** delete the FMOS file and its folder,
   `%LOCALAPPDATA%\FMOS` on Windows (logs and your mascot choice). On macOS
   delete `~/Library/Logs/FMOS` and `~/Library/Application Support/FMOS`; on

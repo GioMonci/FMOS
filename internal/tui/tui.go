@@ -9,7 +9,6 @@ import (
 
 	"github.com/GioMonci/FMOS/internal/actions"
 	"github.com/GioMonci/FMOS/internal/logging"
-	"github.com/GioMonci/FMOS/internal/platform"
 	"github.com/GioMonci/FMOS/internal/settings"
 	"github.com/GioMonci/FMOS/internal/sysinfo"
 )
@@ -64,6 +63,11 @@ type model struct {
 	mascot       mascotState      // the character under the System panel
 	intro        *introState      // the opening animation while it plays, or nil
 	skipIntro    bool             // the intro is turned off in the Mascot menu
+
+	// confirmDeleteLogs is true while the Logs screen asks whether to delete
+	// oldLogCount old logs.
+	confirmDeleteLogs bool
+	oldLogCount       int
 
 	restartedAsAdmin bool // FMOS is closing because a new copy opened as Administrator
 }
@@ -183,6 +187,7 @@ func (m model) handleMenuKey(key string) (tea.Model, tea.Cmd) {
 		m.actionCursor = 0
 		m.detailTop = 0
 		m.notice = ""
+		m.confirmDeleteLogs = false
 		m.mascot.saveNote = ""
 		if m.section().id == "mascot" {
 			m.actionCursor = mascotIndex(m.mascot.id)
@@ -192,10 +197,17 @@ func (m model) handleMenuKey(key string) (tea.Model, tea.Cmd) {
 }
 
 func (m model) handleSectionKey(key string) (tea.Model, tea.Cmd) {
+	isLogs := m.section().id == "logs" && m.logsAvailable()
+	if isLogs && m.confirmDeleteLogs {
+		return m.handleDeleteLogsKey(key)
+	}
 	sectionActions := actions.InSection(m.section().id)
 	choices := len(sectionActions)
-	if m.section().id == "mascot" {
+	switch {
+	case m.section().id == "mascot":
 		choices = len(mascotChoices) + 1 // the mascots, then the intro switch
+	case isLogs:
+		choices = len(logChoices)
 	}
 	switch key {
 	case "q", "ctrl+c":
@@ -219,8 +231,8 @@ func (m model) handleSectionKey(key string) (tea.Model, tea.Cmd) {
 			return m.handleUpdatesEnter()
 		case m.section().id == "mascot":
 			return m.chooseMascot(), nil
-		case m.section().id == "logs" && m.logsAvailable():
-			m.notice = m.openLogsFolder()
+		case isLogs:
+			return m.handleLogsEnter(), nil
 		case len(sectionActions) > 0:
 			return m.chooseAction(sectionActions[m.actionCursor])
 		}
@@ -236,13 +248,4 @@ func (m model) section() menuItem {
 // logsAvailable reports whether this session's log is being saved.
 func (m model) logsAvailable() bool {
 	return m.log != nil && m.logErr == nil
-}
-
-// openLogsFolder opens the logs folder in the system's file manager and
-// returns a short message saying how it went.
-func (m model) openLogsFolder() string {
-	if err := platform.OpenFolder(m.log.Dir()); err != nil {
-		return "Could not open the logs folder: " + err.Error()
-	}
-	return "Opened the logs folder."
 }

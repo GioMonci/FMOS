@@ -25,7 +25,7 @@ them.
 Menu sections: **OS Repair** (DISM/SFC scan and fix, later disk checks),
 **Tools** (winget, drivers, Store updates, Defender, Monitor PC), **Network**
 (connection, speed, local devices, per-app usage), **Logs** (open the logs
-folder), **Updates** (check for and install a newer FMOS).
+folder, delete old logs), **Updates** (check for and install a newer FMOS).
 
 ## Folders
 
@@ -116,3 +116,8 @@ The session ends with a summary of what was run. Logs never go anywhere else,
 and never inside the repository. Users reach them through Logs > Open logs
 folder, so messages point there instead of to a path. If logs cannot be saved,
 FMOS keeps running with a warning but refuses system-changing actions.
+
+Logs > Delete old logs deletes earlier sessions' logs after the user presses
+**Y** (never Enter). It only touches FMOS's own `fmos-*.txt` files in the
+logs folder, always keeps the current session's log, and notes the deletion
+in that log. A log another FMOS window has open is left and reported.

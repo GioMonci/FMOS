@@ -432,20 +432,6 @@ func (m model) sectionBody() string {
 		mutedStyle.Render("Coming soon. This part of FMOS has not been built yet.")
 }
 
-// logsBody shows where this session's log is being saved, with a button to
-// open the logs folder.
-func (m model) logsBody() string {
-	if !m.logsAvailable() {
-		return logProblem(m.logErr)
-	}
-	body := "This session is being saved to:\n" + m.log.Path() + "\n\n" +
-		selectedStyle.Render("> Open logs folder")
-	if m.notice != "" {
-		body += "\n\n" + mutedStyle.Render(m.notice)
-	}
-	return body
-}
-
 // logProblem explains why logs cannot be saved and what to do about it.
 func logProblem(err error) string {
 	reason := "the reason is unknown"
@@ -468,7 +454,7 @@ func (m model) keyHints() []hint {
 	case m.screen == pickScreen:
 		return m.pickerKeyHints()
 	case m.screen == sectionScreen && m.section().id == "logs" && m.logsAvailable():
-		return []hint{{key: "enter", does: "open logs folder"}, back, quit}
+		return m.logsKeyHints()
 	case m.screen == sectionScreen && m.section().id == "updates" && m.updates.installing:
 		return []hint{back, {does: "please wait for the update to finish before quitting"}}
 	case m.screen == sectionScreen && m.section().id == "updates" && m.updatesButton() != "":

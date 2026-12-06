@@ -65,6 +65,47 @@ func (s *Session) Dir() string {
 	return filepath.Dir(s.file.Name())
 }
 
+// OldLogs lists the file names of earlier sessions' logs: FMOS's own
+// fmos-*.txt files in the logs folder, not this session's log. Nothing else in
+// the folder is ever listed, so nothing else can be deleted by mistake.
+func (s *Session) OldLogs() ([]string, error) {
+	entries, err := os.ReadDir(s.Dir())
+	if err != nil {
+		return nil, fmt.Errorf("could not read the logs folder %s: %w", s.Dir(), err)
+	}
+	current := filepath.Base(s.Path())
+	var names []string
+	for _, entry := range entries {
+		name := entry.Name()
+		if !entry.Type().IsRegular() || name == current ||
+			!strings.HasPrefix(name, "fmos-") || !strings.HasSuffix(name, ".txt") {
+			continue
+		}
+		names = append(names, name)
+	}
+	return names, nil
+}
+
+// DeleteOldLogs deletes the logs of earlier sessions and keeps this one. It
+// returns how many it deleted and how many it could not, such as a log that
+// another FMOS window still has open; err says why those were left.
+func (s *Session) DeleteOldLogs() (deleted, failed int, err error) {
+	names, err := s.OldLogs()
+	if err != nil {
+		return 0, 0, err
+	}
+	var problems []error
+	for _, name := range names {
+		if err := os.Remove(filepath.Join(s.Dir(), name)); err != nil {
+			problems = append(problems, err)
+			failed++
+			continue
+		}
+		deleted++
+	}
+	return deleted, failed, errors.Join(problems...)
+}
+
 // LogSystemInfo writes the System panel details, including why any of them
 // could not be read.
 func (s *Session) LogSystemInfo(info sysinfo.Info) error {

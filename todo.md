@@ -317,6 +317,11 @@ for the warning signs that existing tools already check, and explain them.
 - View logs inside FMOS.
 - Clean up old logs automatically (for example, keep the newest 50). Only ever
   delete FMOS's own `fmos-*.txt` files, never anything else in the folder.
+- A Settings screen, once there is a setting that is not about the mascot
+  (such as how many old logs to keep, above). Turn the Mascot menu item into
+  Settings instead of adding another item, with one row per choice: mascot,
+  intro animation on or off, and how many logs to keep. Until then, Mascot
+  already holds the only two settings.
 - Screenshots in the install guide and on the website (the FMOS window and the
   Windows warnings), only if people get stuck without them. Pictures of Windows
   warnings go out of date when Microsoft changes their look.
