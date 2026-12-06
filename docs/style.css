@@ -1,44 +1,53 @@
-/* FMOS website. Plain CSS, no build step. Light and dark mode follow the
-   visitor's system setting. */
+/* FMOS website. One page, plain CSS, no build step.
+   Dark mode is the default. Light mode is used when the visitor's browser
+   asks for it, or when they pick it with the button at the top. */
 
 :root {
-  --bg: #fbfaf7;
-  --surface: #ffffff;
-  --text: #1d1f23;
-  --muted: #555b64;
-  --border: #e2dfd8;
-  --accent: #0f7b5f;
-  --accent-hover: #0b6550;
-  --on-accent: #ffffff;
-  --note-bg: #fff7e0;
-  --note-border: #c98a00;
-  --code-bg: #f0eee9;
+  color-scheme: dark;
+  --bg: #0b0d10;
+  --surface: #12161b;
+  --text: #e6e8eb;
+  --muted: #8b949e;
+  --border: #22282f;
+  --accent: #4fd1e0;
+  --accent-hover: #7fe0eb;
+  --on-accent: #061316;
+  --code-bg: #171c22;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
 
-  /* The FMOS window preview stays dark in both modes, like a real terminal. */
-  --screen-bg: #16191d;
-  --screen-text: #d6dbe1;
-  --screen-title: #ffffff;
-  --screen-selected: #5fd3a8;
-  --screen-muted: #8a929c;
-
-  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+  --mono: ui-monospace, "Cascadia Mono", "Cascadia Code", Consolas, "SF Mono", Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #111315;
-    --surface: #1a1d21;
-    --text: #e8e6e3;
-    --muted: #a3a9b1;
-    --border: #2d3137;
-    --accent: #4cc59a;
-    --accent-hover: #6fd4ae;
-    --on-accent: #08130f;
-    --note-bg: #2a2412;
-    --note-border: #d9a43a;
-    --code-bg: #24282d;
-    --screen-bg: #0b0d10;
+/* The light colours, used when the browser asks for light mode... */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #fafafa;
+    --surface: #ffffff;
+    --text: #15181c;
+    --muted: #5b636d;
+    --border: #e3e6ea;
+    --accent: #0a7f8f;
+    --accent-hover: #086a77;
+    --on-accent: #ffffff;
+    --code-bg: #f0f2f4;
+    --shadow: 0 24px 60px rgba(20, 30, 40, 0.18);
   }
+}
+
+/* ...or when the visitor picks it with the button. Keep both lists the same. */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --text: #15181c;
+  --muted: #5b636d;
+  --border: #e3e6ea;
+  --accent: #0a7f8f;
+  --accent-hover: #086a77;
+  --on-accent: #ffffff;
+  --code-bg: #f0f2f4;
+  --shadow: 0 24px 60px rgba(20, 30, 40, 0.18);
 }
 
 * {
@@ -50,185 +59,143 @@
   display: none !important;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 1.0625rem;
+  font-size: 1rem;
   line-height: 1.6;
-}
-
-/* Layout */
-
-.wrap {
-  max-width: 792px;
-  margin: 0 auto;
-  padding: 0 16px;
-}
-
-section {
-  padding: 40px 0;
-  border-top: 1px solid var(--border);
-}
-
-section.hero {
-  border-top: 0;
-  padding-top: 48px;
-}
-
-/* Text */
-
-h1,
-h2,
-h3 {
-  line-height: 1.2;
-  margin: 0 0 0.6em;
-}
-
-h1 {
-  font-size: clamp(2.25rem, 7vw, 3.5rem);
-  letter-spacing: -0.02em;
-}
-
-h2 {
-  font-size: 1.625rem;
-}
-
-h3 {
-  font-size: 1.15rem;
-  margin-top: 1.4em;
-}
-
-p,
-ul,
-ol {
-  margin: 0 0 1em;
-}
-
-li {
-  margin-bottom: 0.4em;
+  -webkit-font-smoothing: antialiased;
 }
 
 a {
   color: var(--accent);
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
 }
 
 a:hover {
   color: var(--accent-hover);
 }
 
-a:focus-visible {
+:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
   border-radius: 4px;
 }
 
 code,
 kbd {
   font-family: var(--mono);
-  font-size: 0.9em;
+  font-size: 0.875em;
   background: var(--code-bg);
-  border-radius: 4px;
-  padding: 0.1em 0.35em;
-  overflow-wrap: anywhere;
-}
-
-kbd {
   border: 1px solid var(--border);
-  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0.1em 0.4em;
 }
 
-.lead {
-  font-size: 1.25rem;
-  color: var(--muted);
-  max-width: 36em;
-}
-
-.small {
-  font-size: 0.95rem;
-  color: var(--muted);
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 20px;
 }
 
 /* Top bar */
 
 .topbar {
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-
-.topbar-inner {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 24px;
-  padding-top: 12px;
-  padding-bottom: 12px;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 20px;
 }
 
 .brand {
   font-family: var(--mono);
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   color: var(--text);
   text-decoration: none;
 }
 
+.brand span {
+  color: var(--accent);
+}
+
 .topbar nav {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 20px;
+  align-items: center;
+  gap: 16px;
 }
 
 .topbar nav a {
   color: var(--muted);
   text-decoration: none;
+  font-size: 0.95rem;
 }
 
 .topbar nav a:hover {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.topbar nav a[aria-current="page"] {
   color: var(--text);
-  font-weight: 600;
 }
 
-/* Download */
-
-.download {
-  margin: 28px 0 12px;
-}
-
-.download + .small {
-  margin-bottom: 36px;
-}
-
-/* Shown instead of a download button on phones and unsupported computers. */
-.callout {
-  background: var(--surface);
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 16px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.theme-toggle:hover {
+  color: var(--text);
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Shows the sun in dark mode (click for light) and the moon in light mode. */
+:root[data-theme="light"] .icon-sun,
+:root:not([data-theme="light"]) .icon-moon {
+  display: none;
+}
+
+/* Hero */
+
+.hero {
+  text-align: center;
+  padding: 56px 0 40px;
+}
+
+h1 {
+  font-size: clamp(2.4rem, 7vw, 3.6rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  margin: 0 0 16px;
+}
+
+.lead {
+  font-size: 1.15rem;
+  color: var(--muted);
+  max-width: 34em;
+  margin: 0 auto 32px;
 }
 
 .button {
   display: inline-block;
   background: var(--accent);
   color: var(--on-accent);
-  font-weight: 600;
-  font-size: 1.125rem;
+  font-weight: 650;
   text-decoration: none;
-  padding: 14px 28px;
-  border-radius: 8px;
-  margin-bottom: 12px;
+  padding: 12px 28px;
+  border-radius: 999px;
 }
 
 .button:hover {
@@ -236,250 +203,202 @@ kbd {
   color: var(--on-accent);
 }
 
-.download p {
-  margin-bottom: 0.4em;
+.small {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
-/* FMOS window preview */
-
-.screen {
-  margin: 0;
+.download .small {
+  margin: 12px 0 0;
 }
 
-.screen pre {
+.callout {
+  display: inline-block;
+  text-align: left;
+  max-width: 32em;
   margin: 0;
-  background: var(--screen-bg);
-  color: var(--screen-text);
-  font-family: var(--mono);
-  font-size: clamp(0.6rem, 2.1vw, 0.875rem);
-  line-height: 1.3;
-  padding: 18px 20px;
-  border-radius: 10px;
+  padding: 14px 18px;
+  background: var(--surface);
   border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.download details {
+  max-width: 30em;
+  margin: 16px auto 0;
+  text-align: left;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.download summary {
+  cursor: pointer;
+  color: var(--text);
+  text-align: center;
+}
+
+pre.commands {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
   overflow-x: auto;
 }
 
-.t-title {
-  color: var(--screen-title);
+.other-downloads {
+  margin-top: 20px;
+}
+
+/* The FMOS window. It stays dark in both modes, like a real terminal, and
+   shrinks to fit narrow screens instead of scrolling: the screen is 120
+   columns wide, and a monospace character is about 0.6em wide. */
+
+.window {
+  max-width: 1000px;
+  margin: 8px auto 0;
+  padding: 0 20px;
+}
+
+.window-frame {
+  background: #0d1117;
+  border: 1px solid #262c34;
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.window-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #161b22;
+  border-bottom: 1px solid #262c34;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: #8b949e;
+}
+
+.window-bar::before {
+  content: ">_";
+  color: #3bc9db;
   font-weight: 700;
 }
 
-.t-selected {
-  color: var(--screen-selected);
-  font-weight: 700;
+pre.screen {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 14px 16px;
+  font-family: var(--mono);
+  font-size: min(12.5px, calc((100vw - 76px) / 73));
+  line-height: 1.15;
+  color: #c9d1d9;
+  overflow-x: auto;
 }
 
-.t-muted {
-  color: var(--screen-muted);
+.window figcaption {
+  text-align: center;
+  margin-top: 16px;
 }
 
-.screen figcaption {
-  font-size: 0.95rem;
-  color: var(--muted);
-  margin-top: 8px;
+/* Terminal colours, named after the ANSI colour numbers FMOS uses. */
+.screen .bold { font-weight: 700; }
+.screen .f0 { color: #0d1117; }
+.screen .f6 { color: #3bc9db; }
+.screen .f8 { color: #6e7681; }
+.screen .f9 { color: #ff6b6b; }
+.screen .f15 { color: #f0f3f6; }
+.screen .b6 { background: #3bc9db; }
+.screen .b8 { background: #3b4048; }
+
+/* Sections */
+
+section {
+  padding: 64px 0 0;
 }
 
-/* Feature cards */
+h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+  margin: 0 0 20px;
+}
 
-.cards {
+.features {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 16px;
-  margin: 24px 0;
-}
-
-.card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 18px 20px;
-}
-
-.card h3 {
-  margin-top: 0;
-  margin-bottom: 0.4em;
-}
-
-.card p {
-  margin: 0;
-  color: var(--muted);
-}
-
-/* Safety list */
-
-.checklist {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
   list-style: none;
+  margin: 0;
   padding: 0;
 }
 
-.checklist li {
-  position: relative;
-  padding-left: 30px;
-  margin-bottom: 0.8em;
+.features li {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
 }
 
-.checklist li::before {
-  content: "✓";
-  position: absolute;
-  left: 0;
-  top: 0;
-  font-weight: 700;
-  color: var(--accent);
+.features b {
+  display: block;
+  margin-bottom: 4px;
 }
 
-/* Install steps */
+.features span {
+  color: var(--muted);
+  font-size: 0.925rem;
+}
 
 .steps {
   list-style: none;
-  padding: 0;
   counter-reset: step;
+  margin: 0;
+  padding: 0;
 }
 
-.steps > li {
+.steps li {
   counter-increment: step;
   position: relative;
-  padding-left: 52px;
-  margin-bottom: 28px;
+  padding: 0 0 20px 44px;
 }
 
-.steps > li::before {
+.steps li::before {
   content: counter(step);
   position: absolute;
   left: 0;
   top: 0;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.steps > li > h3 {
-  margin-top: 4px;
-}
-
-.note {
-  background: var(--note-bg);
-  border-left: 4px solid var(--note-border);
-  border-radius: 6px;
-  padding: 14px 18px;
-}
-
-.note p {
-  margin: 0;
-}
-
-/* A plain sketch of the Windows Administrator prompt. */
-.dialog {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px 18px;
-  margin-bottom: 1em;
-}
-
-.dialog p:last-child {
-  margin-bottom: 0;
-}
-
-/* Help page */
-
-section.page-title {
-  border-top: 0;
-  padding-top: 48px;
-}
-
-.page-title h1 {
-  font-size: clamp(2rem, 6vw, 2.75rem);
-}
-
-.toc {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 8px 24px;
-  margin-top: 28px;
-}
-
-.toc h2 {
-  font-size: 0.95rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--muted);
-  margin-bottom: 0.5em;
-}
-
-.toc ul {
-  list-style: none;
-  padding: 0;
-}
-
-.qa {
-  margin-bottom: 36px;
-  scroll-margin-top: 16px;
-}
-
-.qa:last-child {
-  margin-bottom: 0;
-}
-
-.qa h3 {
-  margin-top: 0;
-}
-
-.commands {
-  font-family: var(--mono);
-  font-size: 0.9rem;
-  line-height: 1.5;
-  background: var(--code-bg);
+  place-items: center;
+  width: 28px;
+  height: 28px;
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 14px 18px;
-  margin: 0 0 1em;
-  overflow-x: auto;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 650;
+  color: var(--accent);
 }
 
-.commands code {
-  background: none;
-  padding: 0;
-  font-size: inherit;
-  overflow-wrap: normal;
+.steps li > b {
+  display: block;
+}
+
+.steps p {
+  margin: 0;
+  color: var(--muted);
 }
 
 /* Footer */
 
-.footer {
-  border-top: 1px solid var(--border);
+footer {
+  margin-top: 72px;
   padding: 28px 0 40px;
-  font-size: 0.95rem;
-  color: var(--muted);
+  border-top: 1px solid var(--border);
+  text-align: center;
 }
 
-.footer p {
+footer p {
   margin: 0;
-}
-
-/* Phones */
-
-@media (max-width: 520px) {
-  body {
-    font-size: 1rem;
-  }
-
-  .button {
-    display: block;
-    text-align: center;
-  }
-
-  .steps > li {
-    padding-left: 44px;
-  }
-
-  .steps > li::before {
-    width: 30px;
-    height: 30px;
-  }
 }

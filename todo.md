@@ -322,6 +322,11 @@ for the warning signs that existing tools already check, and explain them.
   Settings instead of adding another item, with one row per choice: mascot,
   intro animation on or off, and how many logs to keep. Until then, Mascot
   already holds the only two settings.
+- Website design pass. The site is now one simple page (download, a picture
+  of FMOS, what it does, getting started), dark by default with a light mode.
+  The old help page was removed; its answers are in the README. Old links to
+  `help.html` now show GitHub's "not found" page, so add a help page or a
+  redirect back if friends have it bookmarked.
 - Screenshots in the install guide and on the website (the FMOS window and the
   Windows warnings), only if people get stuck without them. Pictures of Windows
   warnings go out of date when Microsoft changes their look.

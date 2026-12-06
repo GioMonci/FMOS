@@ -1,5 +1,6 @@
 # FMOS: Fix My OS
-##### Webpage: https://giomonci.github.io/FMOS/
+
+**Website and download:** <https://giomonci.github.io/FMOS/>
 
 FMOS is a simple terminal app that puts common computer repair and
 troubleshooting tools in one menu, with plain-English explanations. It runs
@@ -23,17 +24,18 @@ what they found, and keeps a log you can send to someone helping you.
 | **OS Repair > Scan drive C: for errors** | Checks the Windows drive for file system errors (CHKDSK, read-only) | Windows |
 | **Tools > Install apps** | Pick apps (Firefox, Chrome, Discord, Steam, VS Code, Git, 7-Zip, VLC) and install them with winget. You review the exact commands and press Y; installs run silently and accept each app's license terms | Windows |
 | **Network > Show network details** | Lists your network adapters and addresses | All |
-| **Logs** | Saves a log of every session | All |
+| **Logs** | Saves a log of every session, and deletes old ones when you ask | All |
 | **Updates** | Checks for a new FMOS version and installs it when you choose | All (Linux: check only) |
-| **Mascot** | A talking mascot on the main screen (a skull, a devil, or a cow) that shares PC tips and how your scans went, and a short intro when FMOS opens (any key skips it). Pick one, or turn either off, in the Mascot menu | All |
+| **Mascot** | A talking, blinking mascot on the main screen (a skull, a devil, or a cow) that shares PC tips and how your scans went, and a short intro when FMOS opens (any key skips it). Pick one, or turn either off, in the Mascot menu | All |
 
 **Coming next:** updating apps (winget), graphics card apps, driver and
 Microsoft Store updates, Microsoft Defender scans, and network speed checks.
 
 ## Getting FMOS
 
-FMOS is a single program file with no installer. The same steps are on the
-[FMOS website](https://giomonci.github.io/FMOS/).
+FMOS is a single program file with no installer. The
+[FMOS website](https://giomonci.github.io/FMOS/) picks the right download for
+your computer and has a short version of these steps.
 
 ### 1. Download the right file
 
@@ -61,7 +63,9 @@ mean anything harmful was found.
   Smart App Control off; tell the person who shared FMOS with you.
 
 Keep the file in your own folder, such as Downloads or the Desktop, not in
-`C:\Program Files` (FMOS could not update itself there).
+`C:\Program Files` (FMOS could not update itself there). To open it from the
+Desktop while it stays in Downloads, right-click it and choose **Send to >
+Desktop (create shortcut)** (on Windows 11, under **Show more options**).
 
 ### 3. Administrator permissions
 
@@ -89,25 +93,41 @@ chmod +x fmos-macos && xattr -c fmos-macos   # allow it to run
 Double-click the file (on macOS or Linux, run it from a terminal):
 
 ```text
-FMOS (Fix My OS)  version 0.1.2
-┌────────────────────────────────────────┐ ┌─────────────────────────┐
-│ System                                 │ │ Menu                    │
-│                                        │ │                         │
-│ OS:     Windows 11 Pro 24H2            │ │ > OS Repair             │
-│ CPU:    AMD Ryzen 7 7800X3D            │ │   Tools                 │
-│ GPU:    NVIDIA GeForce RTX 4070        │ │   Network               │
-│ RAM:    12.1 GB used of 32.0 GB        │ │   Logs                  │
-│ Disk:   210.0 GB free of 931.5 GB (C:) │ │   Updates               │
-│ Uptime: 2 days, 4 hours                │ │   Quit                  │
-│ User:   you                            │ │                         │
-│ Admin:  No                             │ │ Check and repair system │
-│                                        │ │ files and disks.        │
-└────────────────────────────────────────┘ └─────────────────────────┘
-↑/↓ move • enter select • q quit
+FMOS (Fix My OS)  version 0.1.4                                                                      Admin: No · 1:51 PM
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+┌──────────────────────┐ ┌──────────────────────────────────────────────────────────┐
+│ Menu                 │ │ System                                                   │           _,.---,---.,_
+│                      │ │                                                          │       ,;~'             '~;,
+│ > OS Repair          │ │ OS:     Windows 11 Home 24H2                             │     ,;                     ;,
+│   Tools              │ │ CPU:    Intel Core i5-12400                              │    ;                         ;
+│   Network            │ │ GPU:    NVIDIA GeForce RTX 3060                          │   ,'                         ',
+│   Logs               │ │ RAM:    9.8 GB used of 16.0 GB                           │  ,;                           ;,
+│   Updates            │ │ Disk:   312.4 GB free of 476.3 GB (C:)                   │  ; ;      .           .      ; |
+│   Mascot             │ │ Uptime: 3 hours, 12 minutes                              │  | ;   ______       ______   ; |
+│   Quit               │ │ User:   you                                              │  |  '/~"     ~" . "~     "~\'  |
+│                      │ │ Admin:  No                                               │  |  ~  ,-~~~^~, | ,~^~~~-,  ~  |
+│ Check and repair     │ │                                                          │   |   |    o   }:{   o    |   |
+│ system files and     │ │ ┌───────────────────────────────────────────────────┐    │   |   l       / | \       !   |
+│ disks.               │ │ │ Hi! Pick something from the menu, and I'll        ├─── │   .~  (__,.--" .^. "--.,__)  ~.
+│                      │ │ │ explain what it does before anything runs.        │    │   |    ----;' / | \ `;----    |
+│                      │ │ └───────────────────────────────────────────────────┘    │    \__.       \/^\/       .__/
+│                      │ │                                                          │     V| \                 / |V
+│                      │ │                                                          │      | |T~\___!___!___/~T| |
+│                      │ │                                                          │      | |`IIII_I_I_I_IIII'| |
+│                      │ │                                                          │      |  \,III I I I III,/  |
+│                      │ │                                                          │       \   `~~~~~~~~~~'    /
+│                      │ │                                                          │         \   .       .   /
+│                      │ │                                                          │           \.    ^    ./
+│                      │ │                                                          │             ^~~~^~~~^     -dcau
+│                      │ │                                                          │
+│                      │ │                                                          │
+└──────────────────────┘ └──────────────────────────────────────────────────────────┘
+ ↑↓  move    enter  select    q  quit
 ```
 
-Use the arrow keys and **Enter**. **Esc** goes back, or stops a check that
-only reads. **q** quits. The bottom line always shows the keys you can use.
+Use the arrow keys (or **W** and **S**) and **Enter**. **Esc** goes back, or
+stops a check that only reads. **q** quits. The bottom line always shows the
+keys you can use.
 
 **How actions work:**
 

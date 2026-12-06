@@ -46,11 +46,20 @@ session's log (Logs > Open logs folder).
 
 ## Documentation
 
-- User documentation lives in `README.md`. The website (`docs/`) is plain
-  HTML and CSS with no framework or build step; the only script is the one in
-  `index.html` that picks the right download.
-- When install or update steps change, update both the README and the website
-  (`index.html` for the short steps, `help.html` for the rest).
+- User documentation lives in `README.md`. The website (`docs/`) is one
+  simple page, plain HTML and CSS with no framework or build step. Its only
+  scripts are in `index.html`: one picks the right download, and one handles
+  light and dark mode (dark by default, the browser's setting if it has one,
+  and a button that remembers the visitor's choice).
+- The website stays short: the download, a picture of FMOS, what it does, and
+  getting started. Longer answers (warnings, Mac steps, Administrator,
+  updates, logs, removing FMOS) live in the README, which the site links to
+  as its guide.
+- When install or update steps change, update the README, and the website's
+  "Getting started" if the short version changes too.
+- The website's picture of FMOS is the real main screen at 120x30 with
+  example PC details, rendered from the code. Update it when the main screen
+  changes noticeably. Never show real details from anyone's PC.
 - Keep the README short and general. A new feature gets one row in the
   "What FMOS can do" table (what it does, which systems), plus a sentence in
   "Using FMOS" only if users need to know when to pick it. Admin, risks, and

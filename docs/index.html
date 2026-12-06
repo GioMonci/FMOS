@@ -3,26 +3,40 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
+  <meta name="color-scheme" content="dark light">
   <title>FMOS: Fix My OS</title>
   <meta name="description" content="A free, simple app that puts common Windows repair and troubleshooting tools in one menu, with plain-English explanations.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="FMOS: Fix My OS">
   <meta property="og:description" content="A free, simple app that puts common Windows repair and troubleshooting tools in one menu, with plain-English explanations.">
   <meta property="og:url" content="https://giomonci.github.io/FMOS/">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f7b5f'/><text x='16' y='22' font-family='monospace' font-size='15' font-weight='700' text-anchor='middle' fill='white'>&gt;_</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230d1117'/><text x='16' y='22' font-family='monospace' font-size='15' font-weight='700' text-anchor='middle' fill='%233bc9db'>&gt;_</text></svg>">
+  <script>
+    // Picks light or dark before the page draws, so it never flashes the
+    // wrong colours: the visitor's own choice if they made one with the
+    // button, otherwise their browser's setting. Dark is the default.
+    (function () {
+      let theme = "dark";
+      try {
+        theme = localStorage.getItem("theme") ||
+          (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      } catch (e) {}
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="topbar">
-    <div class="wrap topbar-inner">
-      <a class="brand" href="./">FMOS</a>
-      <nav aria-label="Site">
-        <a href="./" aria-current="page">Download</a>
-        <a href="help.html">Help</a>
-        <a href="https://github.com/GioMonci/FMOS">GitHub</a>
-      </nav>
-    </div>
+    <a class="brand" href="./">FMOS<span>_</span></a>
+    <nav aria-label="Site">
+      <a href="https://github.com/GioMonci/FMOS#readme">Guide</a>
+      <a href="https://github.com/GioMonci/FMOS">GitHub</a>
+      <button class="theme-toggle" type="button" aria-label="Switch to light mode" hidden>
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </nav>
   </header>
 
   <main>
@@ -30,8 +44,8 @@
       <div class="wrap">
         <h1>Fix My OS</h1>
         <p class="lead">
-          FMOS puts common Windows repair and troubleshooting tools in one
-          simple menu, and explains everything in plain English.
+          Windows repair and troubleshooting tools in one simple menu,
+          explained in plain English.
         </p>
 
         <!-- Only one of these is shown. The script at the bottom of the page
@@ -39,18 +53,21 @@
              everyone sees the Windows download. -->
         <div class="download" data-system="windows">
           <a class="button" href="https://github.com/GioMonci/FMOS/releases/latest/download/fmos-x64.exe">Download for Windows</a>
-          <p class="small">
-            Free. One file, nothing to install. For Windows 10 and 11 on Intel
-            or AMD, which is almost every PC.
-          </p>
+          <p class="small">Free · Windows 10 and 11 · One file, nothing to install</p>
         </div>
         <div class="download" data-system="mac" hidden>
           <a class="button" href="https://github.com/GioMonci/FMOS/releases/latest/download/fmos-macos">Download for Mac</a>
-          <p class="small">
-            For Macs with Apple Silicon (M1 and newer). macOS blocks it until
-            you run two Terminal commands: see
-            <a href="help.html#mac">using FMOS on a Mac</a>.
-          </p>
+          <p class="small">Free · Macs with Apple Silicon (M1 and newer)</p>
+          <details>
+            <summary>macOS blocks it the first time</summary>
+            <p>
+              If macOS says it could not verify "fmos-macos", click <b>Done</b>,
+              not Move to Trash. Then open <b>Terminal</b> and run:
+            </p>
+            <pre class="commands"><code>cd ~/Downloads
+chmod +x fmos-macos && xattr -c fmos-macos
+./fmos-macos</code></pre>
+          </details>
         </div>
         <div class="download" data-system="mobile" hidden>
           <p class="callout">
@@ -62,137 +79,115 @@
           <p class="callout">
             <b>There is no download for this computer yet.</b> FMOS is made for
             Windows. You can still
-            <a href="https://github.com/GioMonci/FMOS#building-fmos-yourself">build it yourself</a>
-            from its source code.
+            <a href="https://github.com/GioMonci/FMOS#building-fmos-yourself">build it yourself</a>.
           </p>
         </div>
 
-        <p class="small">
-          All downloads:
+        <p class="small other-downloads">
           <a href="https://github.com/GioMonci/FMOS/releases/latest/download/fmos-x64.exe">Windows</a> ·
           <a href="https://github.com/GioMonci/FMOS/releases/latest/download/fmos-arm64.exe">Windows on ARM</a> ·
-          <a href="https://github.com/GioMonci/FMOS/releases/latest/download/fmos-macos">Mac (Apple Silicon)</a> ·
+          <a href="https://github.com/GioMonci/FMOS/releases/latest/download/fmos-macos">Mac</a> ·
           <a href="https://github.com/GioMonci/FMOS/releases">All versions</a>
         </p>
-
-        <figure class="screen">
-          <pre role="img" aria-label="The FMOS window: system details on the left, and a menu on the right with OS Repair, Tools, Network, Logs, Updates, and Quit."><span class="t-title">FMOS (Fix My OS)</span>
-┌────────────────────────────────────────┐ ┌─────────────────────────┐
-│ System                                 │ │ Menu                    │
-│                                        │ │                         │
-│ OS:     Windows 11 Pro 24H2            │ │ <span class="t-selected">&gt; OS Repair</span>             │
-│ CPU:    AMD Ryzen 7 7800X3D            │ │   Tools                 │
-│ GPU:    NVIDIA GeForce RTX 4070        │ │   Network               │
-│ RAM:    12.1 GB used of 32.0 GB        │ │   Logs                  │
-│ Disk:   210.0 GB free of 931.5 GB (C:) │ │   Updates               │
-│ Uptime: 2 days, 4 hours                │ │   Quit                  │
-│ User:   you                            │ │                         │
-│ Admin:  No                             │ │ Check and repair system │
-│                                        │ │ files and disks.        │
-└────────────────────────────────────────┘ └─────────────────────────┘
-<span class="t-muted">↑/↓ move • enter select • q quit</span></pre>
-          <figcaption>What FMOS looks like. Everything works with the keyboard.</figcaption>
-        </figure>
       </div>
     </section>
 
-    <section id="features">
+    <figure class="window">
+      <div class="window-frame">
+        <div class="window-bar">FMOS</div>
+        <pre class="screen" role="img" aria-label="The FMOS main screen: a menu on the left with OS Repair, Tools, Network, Logs, Updates, Mascot, and Quit; the PC's details in the middle with a speech bubble saying: Hi! Pick something from the menu, and I'll explain what it does before anything runs; and the skull mascot on the right.">
+<span class="f6 bold">FMOS (Fix My OS)</span>  <span class="f8">version 0.1.4</span>                                                                      <span class="f8">Admin: No</span><span class="f8"> · </span><span class="bold">1:51 PM</span>
+<span class="f8">────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────</span>
+<span class="f6">┌──────────────────────┐</span> <span class="f8">┌──────────────────────────────────────────────────────────┐</span>
+<span class="f6">│</span> <span class="bold">Menu</span>                 <span class="f6">│</span> <span class="f8">│</span> <span class="bold">System</span>                                                   <span class="f8">│</span> <span class="f15">          _,.---,---.,_          </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">      ,;~&#39;             &#39;~;,      </span>
+<span class="f6">│</span> <span class="f0 b6 bold">&gt; OS Repair</span>          <span class="f6">│</span> <span class="f8">│</span> OS:     Windows 11 Home 24H2                             <span class="f8">│</span> <span class="f15">    ,;                     ;,    </span>
+<span class="f6">│</span>   Tools              <span class="f6">│</span> <span class="f8">│</span> CPU:    Intel Core i5-12400                              <span class="f8">│</span> <span class="f15">   ;                         ;   </span>
+<span class="f6">│</span>   Network            <span class="f6">│</span> <span class="f8">│</span> GPU:    NVIDIA GeForce RTX 3060                          <span class="f8">│</span> <span class="f15">  ,&#39;                         &#39;,  </span>
+<span class="f6">│</span>   Logs               <span class="f6">│</span> <span class="f8">│</span> RAM:    9.8 GB used of 16.0 GB                           <span class="f8">│</span> <span class="f15"> ,;                           ;, </span>
+<span class="f6">│</span>   Updates            <span class="f6">│</span> <span class="f8">│</span> Disk:   312.4 GB free of 476.3 GB (C:)                   <span class="f8">│</span> <span class="f15"> ; ;      .           .      ; | </span>
+<span class="f6">│</span>   Mascot             <span class="f6">│</span> <span class="f8">│</span> Uptime: 3 hours, 12 minutes                              <span class="f8">│</span> <span class="f15"> | ;   ______       ______   ; | </span>
+<span class="f6">│</span>   Quit               <span class="f6">│</span> <span class="f8">│</span> User:   you                                              <span class="f8">│</span> <span class="f15"> |  &#39;/~&#34;     ~&#34; . &#34;~     &#34;~\&#39;  | </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span> Admin:  No                                               <span class="f8">│</span> <span class="f15"> |  ~  ,-~~~^~, | ,~^~~~-,  ~  | </span>
+<span class="f6">│</span> <span class="f8">Check and repair</span>     <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">  |   |</span>    <span class="f9 bold">o</span>   <span class="f15">}:{</span>   <span class="f9 bold">o</span>    <span class="f15">|   |  </span>
+<span class="f6">│</span> <span class="f8">system files and</span>     <span class="f6">│</span> <span class="f8">│</span> <span class="f8">┌───────────────────────────────────────────────────┐</span>    <span class="f8">│</span> <span class="f15">  |   l       / | \       !   |  </span>
+<span class="f6">│</span> <span class="f8">disks.</span>               <span class="f6">│</span> <span class="f8">│</span> <span class="f8">│ </span><span class="f15">Hi! Pick something from the menu, and I&#39;ll</span>       <span class="f8"> ├───</span> <span class="f8">│</span> <span class="f15">  .~  (__,.--&#34; .^. &#34;--.,__)  ~.  </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span> <span class="f8">│ </span><span class="f15">explain what it does before anything runs.</span>       <span class="f8"> │</span>    <span class="f8">│</span> <span class="f15">  |    ----;&#39; / | \ `;----    |  </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span> <span class="f8">└───────────────────────────────────────────────────┘</span>    <span class="f8">│</span> <span class="f15">   \__.       \/^\/       .__/   </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">    V| \                 / |V    </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">     | |T~\___!___!___/~T| |     </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">     | |`IIII_I_I_I_IIII&#39;| |     </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">     |  \,III I I I III,/  |     </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">      \   `~~~~~~~~~~&#39;    /      </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">        \   .       .   /        </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">          \.    ^    ./          </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span> <span class="f15">            ^~~~^~~~^     </span><span class="f8">-dcau</span><span class="f15">  </span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span>
+<span class="f6">│</span>                      <span class="f6">│</span> <span class="f8">│</span>                                                          <span class="f8">│</span>
+<span class="f6">└──────────────────────┘</span> <span class="f8">└──────────────────────────────────────────────────────────┘</span>
+<span class="b8"> </span><span class="f15 b8">↑↓</span><span class="b8"> </span> <span class="f8">move</span>   <span class="b8"> </span><span class="f15 b8">enter</span><span class="b8"> </span> <span class="f8">select</span>   <span class="b8"> </span><span class="f15 b8">q</span><span class="b8"> </span> <span class="f8">quit</span></pre>
+      </div>
+      <figcaption class="small">What FMOS looks like. Everything works with the keyboard.</figcaption>
+    </figure>
+
+    <section>
       <div class="wrap">
-        <h2>What FMOS can do</h2>
-        <p>
-          Lots of useful Windows tools are hidden in settings pages or need
-          commands nobody remembers. FMOS gathers them in one place, runs them
-          for you, and explains what they found.
-        </p>
-        <div class="cards">
-          <div class="card">
-            <h3>See your system</h3>
-            <p>Your Windows version, processor, graphics, memory, and free disk space at a glance.</p>
-          </div>
-          <div class="card">
-            <h3>Check and repair Windows</h3>
-            <p>Checks Windows' system files for damage and repairs them with Microsoft's own tools (SFC and DISM), only after you confirm.</p>
-          </div>
-          <div class="card">
-            <h3>Check your network</h3>
-            <p>Lists your network adapters and addresses, to check your connection or send to someone helping you.</p>
-          </div>
-          <div class="card">
-            <h3>Keep logs for help</h3>
-            <p>Saves a log of everything FMOS did, ready to send to someone helping you from far away.</p>
-          </div>
-          <div class="card">
-            <h3>Update safely</h3>
-            <p>Checks for new versions and updates itself, but only when you choose to.</p>
-          </div>
-        </div>
-        <p class="small">
-          <b>Coming next:</b> disk checks (CHKDSK),
-          installing and updating apps, driver and Microsoft Store updates,
-          virus scans with Microsoft Defender, and network speed checks.
-        </p>
+        <h2>What it does</h2>
+        <ul class="features">
+          <li><b>Repair Windows</b><span>Scans Windows' files for damage and fixes them with Microsoft's own tools.</span></li>
+          <li><b>Check your drives</b><span>Asks your drives about their health and scans for errors, without changing anything.</span></li>
+          <li><b>Install apps</b><span>Pick Firefox, Chrome, Steam, VLC, and more, and install them in one go.</span></li>
+          <li><b>Nothing without your OK</b><span>Every change waits for you to press Y, and everything is saved in a log.</span></li>
+        </ul>
       </div>
     </section>
 
-    <section id="install">
+    <section>
       <div class="wrap">
-        <h2>How to install</h2>
-        <p>There is no installer. FMOS is one file that you download and open.</p>
-
+        <h2>Getting started</h2>
         <ol class="steps">
           <li>
-            <h3>Download FMOS</h3>
+            <b>Download FMOS</b>
+            <p>Keep it in Downloads or on your Desktop, not in Program Files, so it can update itself.</p>
+          </li>
+          <li>
+            <b>Get past the warnings</b>
             <p>
-              Click <b>Download for Windows</b> above. Keep the file in
-              <b>Downloads</b> or on your <b>Desktop</b>, not in Program Files,
-              so FMOS can update itself.
+              FMOS is new and not code-signed yet, so Windows is cautious. If
+              your browser says the file "isn't commonly downloaded", choose
+              <b>Keep</b>. If Windows says "Windows protected your PC", click
+              <b>More info</b>, then <b>Run anyway</b>.
             </p>
           </li>
           <li>
-            <h3>Keep the file</h3>
+            <b>Use the keyboard</b>
             <p>
-              If your browser says the file "isn't commonly downloaded", choose
-              <b>Keep</b>. In Edge, click <b>...</b> next to the file,
-              then <b>Keep</b>, <b>Show more</b>, and <b>Keep anyway</b>.
-            </p>
-          </li>
-          <li>
-            <h3>Open it</h3>
-            <p>
-              Double-click the file. If Windows says <b>Windows protected your
-              PC</b>, click <b>More info</b>, then <b>Run anyway</b>.
+              Arrow keys to move, <kbd>Enter</kbd> to choose, <kbd>Esc</kbd> to
+              go back, <kbd>q</kbd> to quit.
             </p>
           </li>
         </ol>
-
-        <p>
-          FMOS opens in a text window. Use the arrow keys (or <kbd>W</kbd> and <kbd>S</kbd>) to move,
-          <kbd>Enter</kbd> to choose, <kbd>Esc</kbd> to go back, and
-          <kbd>q</kbd> to quit.
-        </p>
-        <p>
-          Wondering why Windows warns you, or did something else happen? See
-          <a href="help.html">Help and questions</a>.
+        <p class="small">
+          Only download FMOS from this page or its GitHub page. More answers,
+          such as updating and sending logs, are in the
+          <a href="https://github.com/GioMonci/FMOS#readme">guide</a>.
         </p>
       </div>
     </section>
   </main>
 
-  <footer class="footer">
-    <div class="wrap">
-      <p>
-        FMOS is free and open source under the
-        <a href="https://github.com/GioMonci/FMOS/blob/main/LICENSE">GPL-3.0 license</a>.
-        The code and every release are on
-        <a href="https://github.com/GioMonci/FMOS">GitHub</a>.
-      </p>
-    </div>
+  <footer class="small">
+    <p>
+      Free and open source under the
+      <a href="https://github.com/GioMonci/FMOS/blob/main/LICENSE">GPL-3.0 license</a> ·
+      <a href="https://github.com/GioMonci/FMOS">GitHub</a>
+    </p>
   </footer>
 
   <script>
     // Shows the download for the visitor's computer by reading the browser's
     // description of itself. Windows on ARM cannot be told apart from other
-    // Windows PCs this way, so it keeps its own link under "All downloads".
+    // Windows PCs this way, so it keeps its own link under the button.
     function detectSystem() {
       const browser = navigator.userAgent;
       if (/Android|iPhone|iPad|iPod/.test(browser)) {
@@ -215,6 +210,23 @@
     for (const block of document.querySelectorAll(".download[data-system]")) {
       block.hidden = block.dataset.system !== system;
     }
+
+    // The light and dark button. It only appears when scripts run, and
+    // remembers the choice in this browser.
+    const toggle = document.querySelector(".theme-toggle");
+    function showTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      toggle.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+    }
+    showTheme(document.documentElement.dataset.theme || "dark");
+    toggle.hidden = false;
+    toggle.addEventListener("click", function () {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      showTheme(next);
+      try {
+        localStorage.setItem("theme", next);
+      } catch (e) {}
+    });
   </script>
 </body>
 </html>

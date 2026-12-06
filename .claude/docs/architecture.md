@@ -11,28 +11,31 @@ logs what happened, and explains it in plain English. It does not reimplement
 them.
 
 ```text
-┌─ System ─────────────────────────┐ ┌─ Menu ───────────┐
-│ OS:     Windows 11 Pro 24H2      │ │ > OS Repair      │
-│ CPU:    ...                      │ │   Tools          │
-│ GPU:    ...                      │ │   Network        │
-│ RAM:    12.1 GB / 32 GB          │ │   Logs           │
-│ Disk:   C: 210 GB free of 931 GB │ │   Updates        │
-│ Admin:  Yes                      │ │   Quit           │
-└──────────────────────────────────┘ └──────────────────┘
- ↑/↓ move   Enter select   Esc back   q quit
+┌─ Menu ──────┐ ┌─ System ──────────────────────┐
+│ > OS Repair │ │ OS:     Windows 11 Home 24H2  │   (mascot: skull,
+│   Tools     │ │ CPU:    ...                   │    devil, cow,
+│   Network   │ │ GPU:    ...                   │    or none, with
+│   Logs      │ │ RAM:    9.8 GB used of 16 GB  │    a speech bubble)
+│   Updates   │ │ Disk:   312 GB free of 476 GB │
+│   Mascot    │ │ Admin:  No                    │
+│   Quit      │ │                               │
+└─────────────┘ └───────────────────────────────┘
+ ↑↓ move   enter select   q quit
 ```
 
-Menu sections: **OS Repair** (DISM/SFC scan and fix, later disk checks),
-**Tools** (winget, drivers, Store updates, Defender, Monitor PC), **Network**
-(connection, speed, local devices, per-app usage), **Logs** (open the logs
-folder, delete old logs), **Updates** (check for and install a newer FMOS).
+Menu sections: **OS Repair** (DISM/SFC scan and fix, drive health, CHKDSK
+scan), **Tools** (install apps with winget; later app updates, drivers, Store
+updates, Defender, Monitor PC), **Network** (network details; later
+connection, speed, local devices, per-app usage), **Logs** (open the logs
+folder, delete old logs), **Updates** (check for and install a newer FMOS),
+**Mascot** (pick the mascot, turn the intro on or off).
 
 ## Folders
 
 ```text
 cmd/fmos/           main: opens the TUI, handles --help, --version, --open <id>
 internal/
-  tui/              Bubble Tea screens: menu, section, review, task, updates
+  tui/              Bubble Tea screens: menu, section, review, task, pick, updates, logs, mascot, intro
   sysinfo/          System panel data (PowerShell query on Windows, fastfetch elsewhere)
   actions/          What FMOS can run, one list per OS (actions_windows.go, ...)
   runner/           Runs a program by full path, streams output, reports how it ended
@@ -40,7 +43,7 @@ internal/
   logging/          One session log per run, in the user's app-data folder
   settings/         The few saved choices (the mascot), in settings.json
   platform/         Admin detection, restart as Administrator, opening folders
-docs/               GitHub Pages website only (index.html, help.html, style.css)
+docs/               GitHub Pages website only: one page (index.html, style.css)
 scripts/            release.sh and release.ps1
 .claude/            AI instructions: docs/ (reference) and skills/ (workflows)
 build/              ignored: build/dev/ and build/release/vX.Y.Z/
@@ -72,10 +75,13 @@ list of structs, not a plugin system.
 ## Screens and flow
 
 `internal/tui/tui.go` holds the model and the screens: menu, section, review
-(`review.go`), task (`task.go`), and updates (`updates.go`). Drawing is in
-`view.go`, the menu list in `menu.go`, and the shared pieces (colors, boxes,
-tags, the scrollbar, key hints) in `layout.go`. Every screen fits the
-window: content that is taller scrolls inside its box.
+(`review.go`), task (`task.go`), pick (`picker.go`, such as which apps to
+install), and updates (`updates.go`). The Logs screen is in `logs.go`, the
+mascot and the Mascot screen in `mascot.go` (its art in `mascot_art.go`), and
+the opening animation in `intro.go`. Drawing is in `view.go`, the menu list
+in `menu.go`, and the shared pieces (colors, boxes, tags, the scrollbar, key
+hints) in `layout.go`. Every screen fits the window: content that is taller
+scrolls inside its box.
 
 Running an action: review (explanation, **Y** to confirm) → task screen
 (live output, elapsed time, "Step N of M") → result (verdict plus one

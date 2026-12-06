@@ -15,7 +15,8 @@ settled are in `.claude/docs/`.
   installer. FMOS updates itself only after the user says yes.
 - **Logs:** one file per session in the user's app-data folder, reached with
   Logs > Open logs folder.
-- **Website:** plain HTML/CSS on GitHub Pages from `docs/`.
+- **Website:** one plain HTML/CSS page on GitHub Pages from `docs/`, dark by
+  default with a light mode. The README is the full guide.
 
 ## Phase 1: Go foundation and TUI
 
