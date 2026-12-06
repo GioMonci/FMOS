@@ -25,34 +25,6 @@ then move the step to `done.md` with a short summary.
 
 ## Phase 3: Windows OS Repair
 
-### 15c. [ ] Mascot: a talking skull, and a Mascot menu
-
-**Built (2026-12-05).** A text-art skull inspired by dcau's skull on an
-ASCII art archive (redrawn smaller so it fits; credited in the code and the
-README) sits under the System panel on the main screen. A big version
-(29x15) shows when the window has room, a small one (21x12) on shorter
-windows. Its eyes look around, it drifts from side to side
-when there is room, and its jaw moves while words appear in its speech
-bubble. It shares PC tips, and reacts when a scan finishes or an FMOS update
-is out. It only repeats what FMOS says elsewhere, and hides on small windows
-(only the bubble shows, or nothing). The new Mascot menu picks Skull or None,
-saved in `settings.json` (`%LOCALAPPDATA%\FMOS` on Windows, next to the logs
-folder; the user config folder on macOS and Linux). Checked by drawing the
-main screen at several window sizes.
-
-To verify on Windows:
-
-- [ ] At a normal window size, the skull shows under the PC details. Its
-  eyes move, its jaw moves while text appears, and a new tip comes about
-  every 18 seconds.
-- [ ] Run "Check drive health", go back to the main screen: the skull says
-  how it went.
-- [ ] Mascot > None hides it; close and reopen FMOS: it stays hidden.
-  Mascot > Skull brings it back.
-- [ ] `%LOCALAPPDATA%\FMOS\settings.json` exists and only holds the mascot.
-- [ ] A small window hides the skull without breaking the layout.
-- [ ] It does not flicker in Windows Terminal or the old console window.
-
 ## Phase 4: Windows Tools
 
 ### 16. [ ] Install and update software with winget

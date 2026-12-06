@@ -111,3 +111,10 @@ line shows where you are, sections get the full width with grouped actions
 and colored tags, the review screen lists every full command, and the
 running screen has a step list beside a scrollable output box. Every
 checklist item passed on Windows on 2026-12-05.
+
+### 15c. Mascot: a talking skull, and a Mascot menu
+A skull by Daniel C. Au (dcau) sits on the main screen, credited in the
+code and the README. Its eyes look around and its jaw moves while it shares
+PC tips and says how scans went. The Mascot menu picks Skull or None, saved
+in a small settings file next to the logs. Every checklist item passed on
+Windows on 2026-12-05.

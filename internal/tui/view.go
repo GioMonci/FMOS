@@ -3,6 +3,7 @@ package tui
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -13,7 +14,7 @@ import (
 
 const (
 	// maxWidth keeps the layout readable on very wide terminals.
-	maxWidth = 110
+	maxWidth = 120
 	// sideBySideMinWidth is the narrowest terminal that fits two boxes next
 	// to each other. Narrower terminals stack them instead.
 	sideBySideMinWidth = 72
@@ -87,6 +88,8 @@ func (m model) header(width int) string {
 	if badge := m.updateBadge(); badge != "" {
 		right = lipgloss.NewStyle().Bold(true).Foreground(attention).Render(badge)
 	}
+	// The clock: FMOS redraws at least once a second, so it stays current.
+	right += mutedStyle.Render(" · ") + titleStyle.Render(time.Now().Format("3:04 PM"))
 
 	line := left
 	if gap := width - lipgloss.Width(left) - lipgloss.Width(right); gap >= 2 {
@@ -144,6 +147,10 @@ func (m model) renderMenu(width, height int) string {
 		return menu + "\n" + box("System", m.systemWithMascot(systemWidth, systemRows), width, systemHeight, lipgloss.BrightBlack)
 	}
 
+	if layout, ok := m.menuWithMascot(titles, width, height); ok {
+		return layout
+	}
+
 	systemWidth := width * 3 / 5
 	menuWidth := width - systemWidth - 1 // one column of space between the boxes
 	systemInner, systemRows := boxInner(systemWidth, height)
@@ -155,6 +162,47 @@ func (m model) renderMenu(width, height int) string {
 		" ",
 		box("Menu", menuBody, menuWidth, height, accent),
 	)
+}
+
+const (
+	// menuColumnWidth is the menu box's width next to the mascot.
+	menuColumnWidth = 24
+	// minSystemWidth keeps the PC details from wrapping badly next to the mascot.
+	minSystemWidth = 50
+)
+
+// menuWithMascot is the main screen when the skull has room for its own
+// column: the menu on the left, the PC details in the middle with the
+// skull's speech bubble under them, and the skull on the right. It returns
+// false when the window is too small for that.
+func (m model) menuWithMascot(titles []string, width, height int) (string, bool) {
+	systemWidth := width - menuColumnWidth - 1 - mascotColumnWidth
+	if systemWidth < minSystemWidth {
+		return "", false
+	}
+	column, ok := m.mascotColumn(height)
+	if !ok {
+		return "", false
+	}
+
+	menuInner, _ := boxInner(menuColumnWidth, height)
+	menuBody := choiceList(titles, m.cursor) + "\n\n" +
+		mutedStyle.Width(menuInner).Render(m.section().description)
+
+	systemInner, systemRows := boxInner(systemWidth, height)
+	body := m.systemPanelBody(systemInner)
+	// The bubble reaches the box's right edge, so its tail points across at
+	// the skull. It is left out when there is no room for it.
+	bubble := m.mascotBubble(systemInner + 2)
+	if lipgloss.Height(body)+1+len(bubble) <= systemRows {
+		body += "\n\n" + strings.Join(bubble, "\n")
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Top,
+		box("Menu", menuBody, menuColumnWidth, height, accent),
+		" ",
+		box("System", body, systemWidth, height, lipgloss.BrightBlack),
+		column,
+	), true
 }
 
 // choiceList draws a list where the selected entry is highlighted and marked
@@ -176,6 +224,10 @@ func choiceList(entries []string, selected int) string {
 func (m model) renderSection(width, height int) string {
 	section := m.section()
 	sectionActions := actions.InSection(section.id)
+	if section.id == "mascot" {
+		innerWidth, rows := boxInner(width, height)
+		return box(section.title, m.mascotSectionBody(innerWidth, rows), width, height, accent)
+	}
 	if len(sectionActions) == 0 || section.id == "logs" || section.id == "updates" {
 		innerWidth, _ := boxInner(width, height)
 		return box(section.title, lipgloss.NewStyle().Width(innerWidth).Render(m.sectionBody()), width, height, accent)
@@ -313,8 +365,6 @@ func (m model) sectionBody() string {
 		return m.logsBody()
 	case "updates":
 		return m.updatesBody()
-	case "mascot":
-		return m.mascotSectionBody()
 	}
 	return section.description + "\n\n" +
 		mutedStyle.Render("Coming soon. This part of FMOS has not been built yet.")

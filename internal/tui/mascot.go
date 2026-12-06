@@ -19,12 +19,19 @@ type mascotChoice struct {
 	id          string // saved in the settings file; never rename it
 	name        string
 	description string
+	credit      string // who made the art and where it is from, or ""
 }
 
 const defaultMascot = "skull"
 
 var mascotChoices = []mascotChoice{
-	{id: "skull", name: "Skull", description: "A friendly skull that shares PC tips and tells you how your scans went."},
+	{
+		id:          "skull",
+		name:        "Skull",
+		description: "A friendly skull that shares PC tips and tells you how your scans went.",
+		credit: "\"Skull\" by Daniel C Au, from the ASCII Art Archive:\n" +
+			"https://www.asciiart.eu/mythology/skeletons",
+	},
 	{id: "none", name: "None", description: "No mascot. The main screen shows only your PC's details."},
 }
 
@@ -43,12 +50,13 @@ type mascotState struct {
 type mascotTickMsg struct{}
 
 const (
-	mascotTick = 150 * time.Millisecond
+	mascotTick = 100 * time.Millisecond
 	// mascotSlowTick is used when the mascot is not on screen, so FMOS does
-	// almost no work for it.
+	// almost no work for it. It still redraws the screen every second, which
+	// keeps the clock in the header current.
 	mascotSlowTick = time.Second
 	// tipEvery is how many ticks a finished message stays before the next tip.
-	tipEvery = 120 // about 18 seconds
+	tipEvery = 180 // about 18 seconds
 )
 
 func tickMascot(every time.Duration) tea.Cmd {
@@ -95,7 +103,7 @@ func (m model) updateMascot() (tea.Model, tea.Cmd) {
 	mascot := &m.mascot
 	mascot.frame++
 	if mascot.talking() {
-		mascot.shown += 2
+		mascot.shown += 3 // about 30 letters a second
 		return m, tickMascot(mascotTick)
 	}
 	mascot.idle++
@@ -134,7 +142,7 @@ var mascotTips = []string{
 	"Only press Yes on an Administrator prompt when you started what asked for it.",
 }
 
-// skullArt is one size of the skull. Every line is width columns wide. The
+// skullArt is a skull picture. Every line is width columns wide. The
 // eye row is drawn in code, so the eyes can look around, and the gap line
 // goes between the upper teeth and the jaw while the skull talks.
 type skullArt struct {
@@ -144,6 +152,8 @@ type skullArt struct {
 	middle []string                // below the eye row, down to the upper teeth
 	gap    string                  // the open mouth
 	jaw    []string                // the lower jaw, which drops while talking
+
+	signature string // the artist's initials, shown beside the chin
 }
 
 // height is the art's height with its mouth open, the tallest it gets.
@@ -151,61 +161,45 @@ func (a skullArt) height() int {
 	return len(a.top) + 1 + len(a.middle) + 1 + len(a.jaw)
 }
 
-// bigSkull is inspired by a skull drawn by Daniel C. Au (dcau) for an ASCII
-// art archive: the dome, brow ridge, deep eye sockets, and teeth follow his
-// style, redrawn smaller so it fits under the System panel.
-var bigSkull = skullArt{
-	width: 29,
+// fullSkull is a skull by Daniel C. Au (dcau) from an ASCII art archive,
+// with its anatomy labels taken off. The archive asks that artists'
+// initials stay on their work, so it carries his signature.
+var fullSkull = skullArt{
+	width:     33,
+	signature: "-dcau",
 	top: []string{
-		"        _,.-------.,_        ",
-		"     ,;~'           '~;,     ",
-		"   ,;'                 ';,   ",
-		"  ;    .             .    ;  ",
-		" ;   ,~~~~~-.   .-~~~~~,   ; ",
-		" |  /  .--.  \\ /  .--.  \\  | ",
+		"          _,.---,---.,_          ",
+		"      ,;~'             '~;,      ",
+		"    ,;                     ;,    ",
+		"   ;                         ;   ",
+		"  ,'                         ',  ",
+		" ,;                           ;, ",
+		" ; ;      .           .      ; | ",
+		" | ;   ______       ______   ; | ",
+		" |  '/~\"     ~\" . \"~     \"~\\'  | ",
+		" |  ~  ,-~~~^~, | ,~^~~~-,  ~  | ",
 	},
 	eyes: func(look int) []string {
-		left := []string{"o   ", " o  ", "   o"}[look+1]
-		right := []string{"o   ", "  o ", "   o"}[look+1]
-		return []string{" | |  (", left, ") | | (", right, ")  | | "}
+		left := []string{"  o     ", "    o   ", "      o "}[look+1]
+		right := []string{" o      ", "   o    ", "     o  "}[look+1]
+		return []string{"  |   |", left, "}:{", right, "|   |  "}
 	},
 	middle: []string{
-		" |  \\  '--'  / \\  '--'  /  | ",
-		"  \\          /^\\          /  ",
-		"   '.       / | \\       .'   ",
-		"     'T~\\____!_!____/~T'     ",
+		"  |   l       / | \\       !   |  ",
+		"  .~  (__,.--\" .^. \"--.,__)  ~.  ",
+		"  |    ----;' / | \\ `;----    |  ",
+		"   \\__.       \\/^\\/       .__/   ",
+		"    V| \\                 / |V    ",
+		"     | |T~\\___!___!___/~T| |     ",
+		"     | |`IIII_I_I_I_IIII'| |     ",
 	},
-	gap: "      |               |      ",
+	gap: "     | |                 | |     ",
 	jaw: []string{
-		"      |`IIII_I_I_IIII'|      ",
-		"      \\,III I I I III,/      ",
-		"       '~~~~~~^~~~~~~'       ",
-	},
-}
-
-// smallSkull is for windows too short for bigSkull.
-var smallSkull = skullArt{
-	width: 21,
-	top: []string{
-		"     .-'''''''-.     ",
-		"   .'           '.   ",
-		"  /               \\  ",
-		" |   .---. .---.   | ",
-	},
-	eyes: func(look int) []string {
-		socket := []string{"o  ", " o ", "  o"}[look+1]
-		return []string{" |   (", socket, ") (", socket, ")   | "}
-	},
-	middle: []string{
-		" |   '---' '---'   | ",
-		"  \\      /^\\      /  ",
-		"   '.           .'   ",
-		"    |'|'|'|'|'|'|    ",
-	},
-	gap: "    |           |    ",
-	jaw: []string{
-		"    |,|,|,|,|,|,|    ",
-		"     '._______.'     ",
+		"     |  \\,III I I I III,/  |     ",
+		"      \\   `~~~~~~~~~~'    /      ",
+		"        \\   .       .   /        ",
+		"          \\.    ^    ./          ",
+		"            ^~~~^~~~^            ",
 	},
 }
 
@@ -237,7 +231,12 @@ func (a skullArt) lines(look int, open bool) []string {
 	if open {
 		lines = append(lines, bone.Render(a.gap))
 	}
-	for _, line := range a.jaw {
+	for i, line := range a.jaw {
+		if i == len(a.jaw)-1 && a.signature != "" {
+			cut := a.width - len(a.signature) - 2
+			lines = append(lines, bone.Render(line[:cut])+mutedStyle.Render(a.signature)+"  ")
+			continue
+		}
 		lines = append(lines, bone.Render(line))
 	}
 	for len(lines) < a.height() {
@@ -246,101 +245,98 @@ func (a skullArt) lines(look int, open bool) []string {
 	return lines
 }
 
-// minBubbleWidth is the narrowest speech bubble worth drawing beside the skull.
-const minBubbleWidth = 18
+// mascotColumnWidth is the width of the main screen's mascot column: the
+// skull and a column of space on each side.
+const mascotColumnWidth = 35
 
-// mascotBlock draws the mascot and its speech bubble in width columns and at
-// most rows lines, or "" when there is no room. It uses the big skull when
-// it fits, then the small one, and with little room only the speech bubble.
+// mascotColumn draws the skull for its own column on the right of the main
+// screen. It returns false when the skull is taller than rows.
+func (m model) mascotColumn(rows int) (string, bool) {
+	mascot := m.mascot
+	art := fullSkull
+	if mascot.id == "none" || art.height() > rows {
+		return "", false
+	}
+	look := []int{0, -1, 0, 1}[(mascot.frame/30)%4]
+	open := mascot.talking() && mascot.frame%2 == 0
+	// Centred from top to bottom when the window is taller than the skull.
+	lines := make([]string, (rows-art.height())/2)
+	for _, line := range art.lines(look, open) {
+		lines = append(lines, " "+line)
+	}
+	return lipgloss.NewStyle().Width(mascotColumnWidth).Render(strings.Join(lines, "\n")), true
+}
+
+// mascotBubble is what the skull is saying, for under the PC details, with
+// its tail pointing right at the skull's column. It is width columns wide.
+func (m model) mascotBubble(width int) []string {
+	return speechBubble(m.mascot.message, m.mascot.shown, width, tailRight)
+}
+
+// mascotBlock is the mascot for windows too small for its column: only the
+// speech bubble, with a tip on how to see the skull, under the System
+// panel. It returns "" when even that does not fit in rows lines.
 func (m model) mascotBlock(width, rows int) string {
 	mascot := m.mascot
-	if mascot.id == "none" || rows < 3 {
+	if mascot.id == "none" {
 		return ""
 	}
-
-	const gap = 1
-	var art skullArt
-	for _, candidate := range []skullArt{bigSkull, smallSkull} {
-		if rows >= candidate.height() && width-candidate.width-gap >= minBubbleWidth {
-			art = candidate
-			break
-		}
-	}
-	if art.width == 0 {
-		bubble := speechBubble(mascot.message, mascot.shown, min(width, 50), false)
-		if len(bubble) > rows {
-			return ""
-		}
-		return strings.Join(bubble, "\n")
-	}
-
-	// The skull drifts slowly from side to side across the free space.
-	bubbleWidth := min(width-art.width-gap, 30)
-	room := width - art.width - gap - bubbleWidth
-	offset := bounce(mascot.frame/8, room)
-	look := []int{0, -1, 0, 1}[(mascot.frame/20)%4]
-	open := mascot.talking() && mascot.frame%2 == 0
-
-	skull := art.lines(look, open)
-	bubble := speechBubble(mascot.message, mascot.shown, bubbleWidth, true)
-	// The bubble's tail points at the mouth, a few lines above the jaw.
-	mouth := len(art.top) + len(art.middle) - 1
-	bubbleTop := max(min(mouth-1, art.height()-len(bubble)), 0)
-
-	lines := make([]string, art.height())
-	for i := range lines {
-		line := strings.Repeat(" ", offset) + skull[i] + strings.Repeat(" ", gap)
-		if j := i - bubbleTop; j >= 0 && j < len(bubble) {
-			line += bubble[j]
-		}
-		lines[i] = line
+	lines := speechBubble(mascot.message, mascot.shown, min(width, 50), tailNone)
+	lines = append(lines, mutedStyle.Width(min(width, 50)).Render(
+		"Make the window bigger, or press Ctrl and - to zoom out, to see the skull."))
+	if lipgloss.Height(strings.Join(lines, "\n")) > rows {
+		return ""
 	}
 	return strings.Join(lines, "\n")
 }
 
-// bounce turns a counter into a position that goes from 0 to limit and
-// back again.
-func bounce(step, limit int) int {
-	if limit <= 0 {
-		return 0
-	}
-	step %= 2 * limit
-	if step > limit {
-		return 2*limit - step
-	}
-	return step
-}
+// bubbleTail is where a speech bubble's tail points.
+type bubbleTail int
 
-// speechBubble draws the message in a box, wrapped to fit width. Only the
-// first shown letters are visible, but the box is sized for the whole
-// message so it does not grow while the mascot talks. With a tail, the
-// first text line has a short line on its left pointing at the mascot.
-func speechBubble(message string, shown, width int, tail bool) []string {
-	textWidth := width - 5 // tail, two borders, two spaces
+const (
+	tailNone  bubbleTail = iota
+	tailRight            // from the right edge, at the mascot beside it
+)
+
+// speechBubble draws the message in a box width columns wide, wrapped to
+// fit. Only the first shown letters are visible, but the box is sized for
+// the whole message so it does not grow while the mascot talks. A tail on
+// the right takes the last three columns.
+func speechBubble(message string, shown, width int, tail bubbleTail) []string {
+	boxWidth := width
+	if tail == tailRight {
+		boxWidth = width - 3
+	}
+	textWidth := boxWidth - 4 // two borders and two spaces
 	wrapped := wrapLines(message, textWidth)
 	border := mutedStyle
 	text := lipgloss.NewStyle().Foreground(lipgloss.BrightWhite)
 
-	lines := []string{border.Render(" ┌" + strings.Repeat("─", textWidth+2) + "┐")}
+	pad := ""
+	if tail == tailRight {
+		pad = "   "
+	}
+	lines := []string{border.Render("┌"+strings.Repeat("─", textWidth+2)+"┐") + pad}
 	left := 0
 	for i, line := range wrapped {
 		line = strings.TrimRight(line, " ")
 		runes := []rune(line)
 		visible := string(runes[:min(max(shown-left, 0), len(runes))])
 		left += len(runes) + 1 // the space or line break that wrapping removed
-		edge := border.Render(" │ ")
-		if i == 0 && tail {
-			edge = border.Render("─┤ ")
+		edge := border.Render(" │") + pad
+		if i == 0 && tail == tailRight {
+			edge = border.Render(" ├───")
 		}
-		lines = append(lines, edge+text.Render(visible)+
-			strings.Repeat(" ", textWidth-lipgloss.Width(visible))+border.Render(" │"))
+		lines = append(lines, border.Render("│ ")+text.Render(visible)+
+			strings.Repeat(" ", textWidth-lipgloss.Width(visible))+edge)
 	}
-	return append(lines, border.Render(" └"+strings.Repeat("─", textWidth+2)+"┘"))
+	return append(lines, border.Render("└"+strings.Repeat("─", textWidth+2)+"┘")+pad)
 }
 
-// mascotSectionBody is the Mascot screen: the choices, what the selected one
-// is, and a still picture of it.
-func (m model) mascotSectionBody() string {
+// mascotSectionBody is the Mascot screen, fitted to width columns and rows
+// lines: the choices, what the selected one is and who made it, and a still
+// picture of it on the right when there is room.
+func (m model) mascotSectionBody(width, rows int) string {
 	names := make([]string, 0, len(mascotChoices))
 	for _, choice := range mascotChoices {
 		name := choice.name
@@ -350,15 +346,28 @@ func (m model) mascotSectionBody() string {
 		names = append(names, name)
 	}
 	chosen := mascotChoices[m.actionCursor]
-	body := "Pick who keeps you company on the main screen.\n\n" +
+	text := "Pick who keeps you company on the main screen.\n\n" +
 		choiceList(names, m.actionCursor) + "\n\n" + chosen.description
-	if chosen.id == "skull" {
-		body += "\n\n" + strings.Join(bigSkull.lines(0, false)[:bigSkull.height()-1], "\n")
+	if chosen.credit != "" {
+		text += "\n\n" + chosen.credit
 	}
+	text += "\n\n" + mutedStyle.Render("Make the terminal window larger to see the full mascot.")
 	if m.mascot.saveNote != "" {
-		body += "\n\n" + mutedStyle.Render(m.mascot.saveNote)
+		text += "\n\n" + mutedStyle.Render(m.mascot.saveNote)
 	}
-	return body
+
+	const gap = 4
+	art := fullSkull
+	textWidth := width - art.width - gap
+	if chosen.id != "skull" || textWidth < 30 || art.height()-1 > rows {
+		return lipgloss.NewStyle().Width(width).Render(text)
+	}
+	picture := strings.Join(art.lines(0, false)[:art.height()-1], "\n")
+	return lipgloss.JoinHorizontal(lipgloss.Top,
+		lipgloss.NewStyle().Width(textWidth).Render(text),
+		strings.Repeat(" ", gap),
+		picture,
+	)
 }
 
 // chooseMascot switches to the selected mascot and saves the choice.

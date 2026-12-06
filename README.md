@@ -175,4 +175,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 FMOS is licensed under the [GNU General Public License v3.0](LICENSE).
 
-The skull mascot is inspired by an ASCII art skull by Daniel C. Au (dcau).
+The skull mascot is "Skull" by Daniel C Au (dcau), from the [ASCII Art Archive](https://www.asciiart.eu/mythology/skeletons), with its labels removed. The art is his, not covered by FMOS's license.
