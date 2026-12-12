@@ -192,3 +192,12 @@ fixed read-only PowerShell scripts whose result lines work in every Windows
 language. Tools > Windows Update and Optional updates open those Settings
 pages. Checked on Windows 11 on 2026-12-11; a real device problem was only
 tested with made-up devices, so it is left for step 31.
+
+### 19. Microsoft Defender scans
+Tools > Check virus protection shows which antivirus is in charge and
+Defender's definitions, scans, and unremoved threats. Quick and Full virus scan
+check that Defender is in charge (never overriding another antivirus), update
+its definitions, scan with `MpCmdRun.exe`, then report what was found. The
+review screen lists one line per step; the letter O shows the exact commands.
+Checked on Windows 11 on 2026-12-11; a real detection, another antivirus, and
+scanning without Administrator are left for step 31.

@@ -93,7 +93,8 @@ in `menu.go`, and the shared pieces (colors, boxes, tags, the scrollbar, key
 hints) in `layout.go`. Every screen fits the window: content that is taller
 scrolls inside its box.
 
-Running an action: review (explanation, **Y** to confirm) → task screen
+Running an action: review (explanation, one line per step, the letter **O**
+to show each step's exact command, **Y** to confirm) → task screen
 (live output, elapsed time, "Step N of M") → result (verdict plus one
 `[OK]`/`[!!]`/`[--]` line per step; `o` shows the raw output).
 

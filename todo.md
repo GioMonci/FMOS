@@ -35,36 +35,6 @@ then move the step to `done.md` with a short summary.
 
 ## Phase 4: Windows Tools
 
-### 19. [ ] Microsoft Defender scans
-
-- Check whether Defender is available and active. If another antivirus is in
-  charge, say so, and do not try to override it.
-- Offer a signature update, then a Quick or Full scan through a trusted
-  `MpCmdRun.exe` path.
-- Explain that Defender may quarantine or remove threats, depending on its settings.
-- Show elapsed time instead of a percentage. Report completion, detections,
-  and unresolved threats separately.
-
-Built (waiting for a check on Windows):
-
-- Tools > Check virus protection (read-only, no admin): antivirus apps from
-  SecurityCenter2, Defender's mode, real-time protection, definitions age,
-  last scans, and threats not removed, from a fixed PowerShell script
-  ending in one "FMOS result:" line.
-- Tools > Quick virus scan and Full virus scan (admin, review and Y): the
-  same check (stops if another antivirus is in charge or Defender is not
-  running), `MpCmdRun.exe -SignatureUpdate`, `MpCmdRun.exe -Scan -ScanType
-  1|2` from Program Files, then a read-only results script: detections since
-  the scan started (with Defender's status for each) and threats still
-  active. A failed definitions update does not stop the scan (`KeepGoing`).
-  Scans cannot be stopped, like other system-changing actions.
-- Elapsed time shows hours (`1h 20m 05s`).
-- Tested here: the status script on this PC, the screens, and the step flow
-  with stand-in programs. Not yet run: a real update and scan, a real
-  detection (for example the harmless EICAR test file), and the behaviour
-  with another antivirus app. `NeedsAdmin` is set because the definitions
-  update may need it; check whether the scan works without it.
-
 ### 20. [ ] Monitor PC: what is using the computer over time (read-only)
 
 Why: the owner's PC once ran its fans at 100% while nobody was using it, and
@@ -267,6 +237,11 @@ for the warning signs that existing tools already check, and explain them.
 - On a PC with a device problem (a yellow mark in Device Manager): Tools >
   Check drivers lists it with the right meaning (step 18 only tested that
   with made-up devices).
+- Virus scans (step 19): a real detection (the harmless EICAR test file)
+  shows as quarantined in the results; with another antivirus in charge the
+  scan stops after its first step; and whether Quick virus scan works without
+  Administrator (it is marked as needing it, in case the definitions update
+  does).
 - Update `README.md` and the website with the final download, usage, risk, and
   recovery guidance.
 - Tests and CI stay deferred unless they are requested separately.
