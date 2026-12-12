@@ -137,6 +137,7 @@ func all() []Action {
 		defenderStatusEntry(),
 		defenderScanEntry(false),
 		defenderScanEntry(true),
+		monitorEntry(),
 		{
 			ID:      "network-details",
 			Section: "network",

@@ -33,6 +33,9 @@ type Action struct {
 	// of official web pages to open in the browser, such as the graphics
 	// card app's download page.
 	WebPages bool
+	// Monitor is true for the menu entry that opens Monitor PC, which
+	// records what is using the computer while its screen is open.
+	Monitor bool
 	// Link is a fixed address for a menu entry that runs nothing: choosing
 	// it opens the address in its default app, such as a page of the
 	// Microsoft Store. Opened is what to tell the user once it has opened.

@@ -24,6 +24,9 @@ func (m model) chooseAction(action actions.Action) (tea.Model, tea.Cmd) {
 	if action.NeedsReview(platform.IsAdmin()) {
 		return m.openReview(action), nil
 	}
+	if action.Monitor {
+		return m.startMonitor(action)
+	}
 	return m.startAction(action)
 }
 
@@ -44,16 +47,7 @@ func (m model) openLink(action actions.Action) model {
 // openReview shows the review screen for an action, with the menu behind it
 // pointing at the action's section.
 func (m model) openReview(action actions.Action) model {
-	for i, item := range menuItems {
-		if item.id == action.Section {
-			m.cursor = i
-		}
-	}
-	for i, sectionAction := range actions.InSection(action.Section) {
-		if sectionAction.ID == action.ID {
-			m.actionCursor = i
-		}
-	}
+	m.pointAt(action)
 	m.review = action
 	m.screen = reviewScreen
 	m.showCommands = false
@@ -84,6 +78,9 @@ func (m model) handleReviewKey(key string) (tea.Model, tea.Cmd) {
 	case "pgdown":
 		m.detailTop = min(m.detailTop+5, m.reviewMaxTop())
 	case "o":
+		if len(m.review.Steps) == 0 {
+			return m, nil
+		}
 		m.showCommands = !m.showCommands
 		m.detailTop = min(m.detailTop, m.reviewMaxTop())
 	case "y":
@@ -96,6 +93,9 @@ func (m model) handleReviewKey(key string) (tea.Model, tea.Cmd) {
 		}
 		if m.needsAdminRestart() {
 			return m.restartAsAdmin()
+		}
+		if m.review.Monitor {
+			return m.startMonitor(m.review)
 		}
 		return m.startAction(m.review)
 	}
@@ -151,24 +151,10 @@ func (m model) reviewLines(width int) []string {
 	lines = append(lines, "")
 	lines = append(lines, wrapLines(action.Description, width)...)
 
-	lines = append(lines, "", headingStyle.Render("STEPS"))
-	for i, step := range action.Steps {
-		lines = append(lines, mutedStyle.Render(stepNumber(i))+step.Name)
-		if !m.showCommands {
-			continue
-		}
-		for _, line := range wrapLines(shortCommand(step.Command()), width-3) {
-			lines = append(lines, "   "+commandStyle.Render(line))
-		}
-	}
-	if !m.showCommands {
-		lines = append(lines, mutedStyle.Render("Press the letter O to see the exact command for each step."))
-	}
-	switch {
-	case action.Independent && len(action.Steps) > 1:
-		lines = append(lines, mutedStyle.Render("If one fails, FMOS still runs the others."))
-	case action.ChangesSystem && len(action.Steps) > 1 && !action.HasKeepGoing():
-		lines = append(lines, mutedStyle.Render("Each step only runs if the one before it succeeds."))
+	if action.Monitor {
+		lines = append(lines, monitorDetailLines(width)...)
+	} else {
+		lines = append(lines, m.stepLines(width)...)
 	}
 
 	notes := append([]string{}, action.Notes...)
@@ -180,6 +166,10 @@ func (m model) reviewLines(width int) []string {
 			"restarts it by itself.")
 	}
 	switch {
+	case m.needsAdminRestart() && action.Monitor:
+		notes = append(notes, "FMOS is not running as Administrator. Press Y to restart "+
+			"FMOS as Administrator: Windows asks you to confirm, then FMOS opens again "+
+			"and starts recording.")
 	case m.needsAdminRestart():
 		notes = append(notes, "FMOS is not running as Administrator. Press Y to restart "+
 			"FMOS as Administrator: Windows asks you to confirm, then FMOS opens again "+
@@ -198,6 +188,32 @@ func (m model) reviewLines(width int) []string {
 	return lines
 }
 
+// stepLines lists the reviewed action's steps, with their commands after the
+// letter O.
+func (m model) stepLines(width int) []string {
+	action := m.review
+	lines := []string{"", headingStyle.Render("STEPS")}
+	for i, step := range action.Steps {
+		lines = append(lines, mutedStyle.Render(stepNumber(i))+step.Name)
+		if !m.showCommands {
+			continue
+		}
+		for _, line := range wrapLines(shortCommand(step.Command()), width-3) {
+			lines = append(lines, "   "+commandStyle.Render(line))
+		}
+	}
+	if !m.showCommands {
+		lines = append(lines, mutedStyle.Render("Press the letter O to see the exact command for each step."))
+	}
+	switch {
+	case action.Independent && len(action.Steps) > 1:
+		lines = append(lines, mutedStyle.Render("If one fails, FMOS still runs the others."))
+	case action.ChangesSystem && len(action.Steps) > 1 && !action.HasKeepGoing():
+		lines = append(lines, mutedStyle.Render("Each step only runs if the one before it succeeds."))
+	}
+	return lines
+}
+
 // reviewMaxTop is the furthest the review screen can scroll down.
 func (m model) reviewMaxTop() int {
 	innerWidth, rows := boxInner(m.layoutWidth(), m.bodyHeightWithoutHints())
@@ -206,16 +222,38 @@ func (m model) reviewMaxTop() int {
 
 func (m model) reviewKeyHints() []hint {
 	yes := hint{key: "Y", does: "run", main: true}
+	if m.review.Monitor {
+		yes.does = "start recording"
+	}
 	if m.needsAdminRestart() {
 		yes.does = "restart as Administrator"
 	}
-	commands := hint{key: "letter O", does: "show commands"}
-	if m.showCommands {
-		commands.does = "hide commands"
+	hints := []hint{yes}
+	if len(m.review.Steps) > 0 {
+		commands := hint{key: "letter O", does: "show commands"}
+		if m.showCommands {
+			commands.does = "hide commands"
+		}
+		hints = append(hints, commands)
 	}
-	hints := []hint{yes, commands, {key: "esc", does: "back"}}
+	hints = append(hints, hint{key: "esc", does: "back"})
 	if m.reviewMaxTop() > 0 {
 		hints = append(hints, hint{key: "↑↓", does: "scroll"})
 	}
 	return append(hints, hint{key: "q", does: "quit"})
+}
+
+// pointAt moves the menu and section cursors to an action, so Esc goes back
+// to the section it is in.
+func (m *model) pointAt(action actions.Action) {
+	for i, item := range menuItems {
+		if item.id == action.Section {
+			m.cursor = i
+		}
+	}
+	for i, sectionAction := range actions.InSection(action.Section) {
+		if sectionAction.ID == action.ID {
+			m.actionCursor = i
+		}
+	}
 }

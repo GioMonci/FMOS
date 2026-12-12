@@ -26,7 +26,7 @@ them.
 Menu sections: **OS Repair** (DISM/SFC scan and fix, drive health, CHKDSK
 scan), **Tools** (install and update apps with winget, Store app updates, the
 Windows Update and optional updates, driver checks, the graphics card app,
-Microsoft Defender status and scans; later Monitor PC), **Network** (network details; later
+Microsoft Defender status and scans, Monitor PC), **Network** (network details; later
 connection, speed, local devices, per-app usage), **Logs** (open the logs
 folder, delete old logs), **Updates** (check for and install a newer FMOS),
 **Mascot** (pick the mascot, turn the intro on or off).
@@ -36,10 +36,11 @@ folder, delete old logs), **Updates** (check for and install a newer FMOS),
 ```text
 cmd/fmos/           main: opens the TUI, handles --help, --version, --open <id>
 internal/
-  tui/              Bubble Tea screens: menu, section, review, task, pick, updates, logs, mascot, intro
+  tui/              Bubble Tea screens: menu, section, review, task, pick, monitor, updates, logs, mascot, intro
   sysinfo/          System panel data (PowerShell query on Windows, fastfetch elsewhere)
   actions/          What FMOS can run, one list per OS (actions_windows.go, ...)
   runner/           Runs a program by full path, streams output, reports how it ended
+  monitor/          Monitor PC: samples running processes, writes the CSV, keeps the totals
   update/           Checks GitHub for a newer release, installs it when asked
   logging/          One session log per run, in the user's app-data folder
   settings/         The few saved choices (the mascot), in settings.json
@@ -85,8 +86,8 @@ list of structs, not a plugin system.
 
 `internal/tui/tui.go` holds the model and the screens: menu, section, review
 (`review.go`), task (`task.go`), pick (`picker.go`, such as which apps to
-install), pages (`pages.go`, web pages to open), and updates
-(`updates.go`). The Logs screen is in `logs.go`, the
+install), pages (`pages.go`, web pages to open), Monitor PC (`monitor.go`),
+and updates (`updates.go`). The Logs screen is in `logs.go`, the
 mascot and the Mascot screen in `mascot.go` (its art in `mascot_art.go`), and
 the opening animation in `intro.go`. Drawing is in `view.go`, the menu list
 in `menu.go`, and the shared pieces (colors, boxes, tags, the scrollbar, key
@@ -135,6 +136,7 @@ folder, so messages point there instead of to a path. If logs cannot be saved,
 FMOS keeps running with a warning but refuses system-changing actions.
 
 Logs > Delete old logs deletes earlier sessions' logs after the user presses
-**Y** (never Enter). It only touches FMOS's own `fmos-*.txt` files in the
-logs folder, always keeps the current session's log, and notes the deletion
-in that log. A log another FMOS window has open is left and reported.
+**Y** (never Enter). It only touches FMOS's own `fmos-*.txt` logs and
+`fmos-monitor-*.csv` Monitor PC recordings in the logs folder, always keeps
+the current session's log and recordings, and notes the deletion in that log.
+A log another FMOS window has open is left and reported.

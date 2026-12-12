@@ -29,6 +29,10 @@ Out of scope entirely: automatic registry cleaning, browser profile resets,
 forced restarts, silent updates, background services, telemetry, and remote
 control.
 
+Monitor PC records only while its screen is open: no background service or
+scheduled task. It only reads processes (it never ends, suspends, or changes
+one), and its request to keep the PC awake ends when it stops or FMOS closes.
+
 ## Running commands
 
 - Run actions through `internal/runner`, which only accepts a program's full

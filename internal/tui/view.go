@@ -66,6 +66,8 @@ func (m model) render() string {
 		body = m.renderPicker(width, height)
 	case pagesScreen:
 		body = m.renderPages(width, height)
+	case monitorScreen:
+		body = m.renderMonitor(width, height)
 	case sectionScreen:
 		body = m.renderSection(width, height)
 	default:
@@ -121,6 +123,8 @@ func (m model) breadcrumb() string {
 		crumbs = append(crumbs, mutedStyle.Render(m.section().title), titleStyle.Render(m.picker.action.Name))
 	case pagesScreen:
 		crumbs = append(crumbs, mutedStyle.Render(m.section().title), titleStyle.Render(m.pages.action.Name))
+	case monitorScreen:
+		crumbs = append(crumbs, mutedStyle.Render(m.section().title), titleStyle.Render(m.monitor.action.Name))
 	default:
 		return ""
 	}
@@ -393,6 +397,10 @@ func (m model) actionDetailLines(action actions.Action, width int) []string {
 	if action.WebPages {
 		return append(lines, m.pagesDetailLines(width)...)
 	}
+	if action.Monitor {
+		lines = append(lines, monitorDetailLines(width)...)
+		return append(lines, m.noticeLines(width)...)
+	}
 	if action.Link != "" {
 		lines = append(lines, "", headingStyle.Render("WHAT IT OPENS"))
 		for _, line := range wrapLines(action.Link, width) {
@@ -474,6 +482,8 @@ func (m model) keyHints() []hint {
 		return m.pickerKeyHints()
 	case m.screen == pagesScreen:
 		return m.pagesKeyHints()
+	case m.screen == monitorScreen:
+		return m.monitorKeyHints()
 	case m.screen == sectionScreen && m.section().id == "logs" && m.logsAvailable():
 		return m.logsKeyHints()
 	case m.screen == sectionScreen && m.section().id == "updates" && m.updates.installing:
@@ -490,6 +500,8 @@ func (m model) keyHints() []hint {
 			enter.does = "open"
 		case chosen.NeedsReview(platform.IsAdmin()):
 			enter.does = "review"
+		case chosen.Monitor:
+			enter.does = "start"
 		}
 		hints := []hint{{key: "↑↓", does: "move"}, enter}
 		if m.detailScrolls() {

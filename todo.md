@@ -93,13 +93,52 @@ Results:
   could come later if the text chart is not enough.
 - Read-only: FMOS never ends, suspends, or deletes processes from this screen.
 
-Questions to settle when building it:
+Settled: GPU and disk are both recorded (decided 2026-12-11). macOS and
+Linux come later (`ps`/`top`), once the Windows version is verified.
 
-- Also record GPU use? Miners and games load the GPU, not the CPU.
-  Per-process GPU comes from the `\GPU Engine(*)\Utilization Percentage`
-  performance counter, which is harder to read. Possibly add it after CPU and memory work.
-- Disk activity per process (`GetProcessIoCounters`)? Cheap to add if useful.
-- macOS and Linux later (`ps`/`top`), once the Windows version is verified.
+Built (waiting for a check on Windows):
+
+- Tools > Monitor PC (read-only) needs Administrator, so it sees every
+  process (decided 2026-12-12; without it about 120 processes were hidden).
+  Not as Administrator, the review screen offers Y to restart as
+  Administrator, and the new copy starts recording right away.
+  `internal/monitor` samples every 5 seconds through `x/sys/windows` and
+  System32 DLLs (no PowerShell per sample). "Away" is 3 minutes without
+  input; "busy" is at least 5% of the processor or graphics card. Esc stops
+  and shows results, and Q stops and quits.
+- Disk is Windows' I/O counter, which also counts network and data passed
+  between programs, so the screen calls it "reads and writes".
+- GPU comes from the performance counter through `pdh.dll` (English counter
+  name, about 1 ms a read). The counter list is rebuilt every minute so
+  programs that start later are included. Processes FMOS cannot open (such
+  as `dwm.exe` without admin) still show their GPU use.
+- CSV: `fmos-monitor-*.csv` in the logs folder, with a BOM for Excel and the
+  top 5 per measure per sample. Logs > Delete old logs includes old
+  recordings but keeps this session's.
+- Results: text bar charts for processor, graphics card, memory, and reads
+  and writes, with busy time and busy-while-away; then the busiest
+  programs' paths and signatures (`Get-AuthenticodeSignature`, paths passed
+  as base64) with plain-English advice. Summary and signatures go in the
+  session log.
+- Tested here: a 16-second recording without admin (screens, CSV, log), the
+  admin review screen up to Y, GPU numbers matched Windows' own counter,
+  and the signature check on Windows, signed, unsigned, and missing files.
+  Not yet run: a long or overnight recording, sleep being held off, the
+  restart as Administrator and a recording as Administrator, and a real
+  busy program while away.
+
+Possible next additions, after the long test shows whether they are needed:
+
+- A timeline on the results screen. The charts show averages but not when
+  something was busy. Add one row of bar characters (▁▂▃▅▇) for total
+  processor use, one for the graphics card, and a row marking when the user
+  was away, with a few times underneath. That would show "busy only while
+  away" at a glance. Keep per-sample totals in `monitor.Summary`, which is
+  small even overnight. No new dependency.
+- If the timeline is not enough: an HTML report with an SVG chart that
+  opens in the browser, with labels and what was running at each point.
+  Plain text written by Go, so no new dependency. Not a PNG: drawing text
+  in an image needs a font package.
 
 ## Phase 5: Windows Network
 

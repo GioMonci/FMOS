@@ -25,8 +25,8 @@ func (m model) logsBody() string {
 	}
 	if m.confirmDeleteLogs {
 		return titleStyle.Render(fmt.Sprintf("Delete %s?", logCount(m.oldLogCount))) + "\n\n" +
-			"They are deleted for good and cannot be brought back. This session's " +
-			"log is kept. If someone is helping you, send them the logs they need first.\n\n" +
+			"This includes old Monitor PC recordings. They are deleted for good and " +
+			"cannot be brought back. This session's log and recordings are kept. If someone is helping you, send them the logs they need first.\n\n" +
 			"Press Y to delete them, or Esc to keep them."
 	}
 	body := "This session is being saved to:\n" + m.log.Path() + "\n\n" +

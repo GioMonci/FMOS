@@ -9,6 +9,7 @@ import (
 
 	"github.com/GioMonci/FMOS/internal/actions"
 	"github.com/GioMonci/FMOS/internal/logging"
+	"github.com/GioMonci/FMOS/internal/platform"
 	"github.com/GioMonci/FMOS/internal/settings"
 	"github.com/GioMonci/FMOS/internal/sysinfo"
 )
@@ -41,6 +42,7 @@ const (
 	taskScreen                  // an action running, or its result
 	pickScreen                  // ticking what an action should work on, such as which apps to install
 	pagesScreen                 // official web pages to open, such as the graphics card app's
+	monitorScreen               // Monitor PC: recording what uses the computer, then its results
 )
 
 // model holds everything FMOS needs to draw itself.
@@ -62,6 +64,7 @@ type model struct {
 	task         *task            // the action running or last run, if any
 	picker       *pickerState     // the pick screen, while it is open or behind its review
 	pages        pagesState       // the pages screen, while it is open
+	monitor      *monitorState    // Monitor PC, while it records or shows its results
 	updates      updateState      // checking for and installing a newer FMOS
 	mascot       mascotState      // the character under the System panel
 	intro        *introState      // the opening animation while it plays, or nil
@@ -90,6 +93,14 @@ func newModel(opts Options) model {
 	}
 	if action, ok := actions.Find(opts.OpenAction); ok {
 		// FMOS reopened itself, for example as Administrator: no intro.
+		if action.Monitor && !action.NeedsReview(platform.IsAdmin()) {
+			// Monitor PC only reads, so as Administrator it starts recording
+			// right away.
+			// Init picks up the recording's updates.
+			m.pointAt(action)
+			m, _ = m.startMonitor(action)
+			return m
+		}
 		return m.openReview(action)
 	}
 	if !m.skipIntro {
@@ -114,6 +125,9 @@ func (m model) Init() tea.Cmd {
 	if m.intro != nil {
 		cmds = append(cmds, tickIntro())
 	}
+	if m.monitor != nil && !m.monitor.done {
+		cmds = append(cmds, m.monitorCmds())
+	}
 	return tea.Batch(cmds...)
 }
 
@@ -133,6 +147,8 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.updateTask(msg)
 	case mascotTickMsg:
 		return m.updateMascot()
+	case monitorUpdateMsg, monitorTickMsg, signaturesMsg:
+		return m.updateMonitor(msg)
 	case pickerLoadedMsg:
 		return m.updatePicker(msg), nil
 	case introTickMsg:
@@ -166,6 +182,8 @@ func (m model) handleKey(key string) (tea.Model, tea.Cmd) {
 		return m.handlePickerKey(key)
 	case pagesScreen:
 		return m.handlePagesKey(key)
+	case monitorScreen:
+		return m.handleMonitorKey(key)
 	case sectionScreen:
 		return m.handleSectionKey(key)
 	default:

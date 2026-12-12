@@ -31,13 +31,13 @@ what they found, and keeps a log you can send to someone helping you.
 | **Tools > Graphics card app** | Finds who made your graphics card and opens the official download page for its app (NVIDIA App, AMD Software: Adrenalin Edition, or Intel Driver & Support Assistant). FMOS itself downloads nothing | Windows |
 | **Tools > Check virus protection** | Shows whether Microsoft Defender or another antivirus app protects your PC, how old its virus definitions are, and when it last scanned. Changes nothing | Windows |
 | **Tools > Quick virus scan / Full virus scan** | Updates Microsoft Defender's virus definitions, scans with Defender, and reports what it found and anything it did not remove. Defender may quarantine or remove threats, by its own settings. Never runs when another antivirus app is in charge | Windows |
+| **Tools > Monitor PC** | Records which programs use your processor, graphics card, memory, and disk every 5 seconds while its screen is open, including while you are away (such as overnight), then shows the busiest ones as text charts with their location and digital signature. Saves every sample as a CSV for Excel. Needs Administrator, so it sees every process. Keeps the PC from sleeping on its own while it records. Changes nothing | Windows |
 | **Network > Show network details** | Lists your network adapters and addresses | All |
 | **Logs** | Saves a log of every session, and deletes old ones when you ask | All |
 | **Updates** | Checks for a new FMOS version and installs it when you choose | All (Linux: check only) |
 | **Mascot** | A talking, blinking mascot on the main screen (a skull, a devil, or a cow) that shares PC tips and how your scans went, and a short intro when FMOS opens (any key skips it). Pick one, or turn either off, in the Mascot menu | All |
 
-**Coming next:** Monitor PC (what uses your computer while you are away) and
-network speed checks.
+**Coming next:** a plain-English connection overview and network speed checks.
 
 ## Getting FMOS
 
@@ -166,8 +166,8 @@ a problem, back up your files first.
   `fmos-2026-10-22_13-45-10.txt`. To send one to someone helping you, choose
   **Logs > Open logs folder**, quit FMOS, and send the newest file. Logs
   include your user name, so only share them with people you trust. To clear
-  out earlier sessions' logs, choose **Logs > Delete old logs** and press
-  **Y**; the current session's log is kept.
+  out earlier sessions' logs and Monitor PC recordings, choose **Logs > Delete
+  old logs** and press **Y**; the current session's log is kept.
 - **Removing FMOS:** delete the FMOS file and its folder,
   `%LOCALAPPDATA%\FMOS` on Windows (logs and your mascot choice). On macOS
   delete `~/Library/Logs/FMOS` and `~/Library/Application Support/FMOS`; on

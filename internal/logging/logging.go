@@ -25,7 +25,8 @@ type Session struct {
 	file         *os.File
 	started      time.Time
 	systemLogged bool
-	actions      []string // one summary line per action, for the end of the log
+	actions      []string        // one summary line per action, for the end of the log
+	recordings   map[string]bool // Monitor PC files made in this session, which are kept
 }
 
 // Start creates a new session log and writes its header. An error means
@@ -66,8 +67,9 @@ func (s *Session) Dir() string {
 }
 
 // OldLogs lists the file names of earlier sessions' logs: FMOS's own
-// fmos-*.txt files in the logs folder, not this session's log. Nothing else in
-// the folder is ever listed, so nothing else can be deleted by mistake.
+// fmos-*.txt files and Monitor PC's fmos-monitor-*.csv recordings in the logs
+// folder, not this session's log or recordings. Nothing else in the folder is
+// ever listed, so nothing else can be deleted by mistake.
 func (s *Session) OldLogs() ([]string, error) {
 	entries, err := os.ReadDir(s.Dir())
 	if err != nil {
@@ -77,13 +79,45 @@ func (s *Session) OldLogs() ([]string, error) {
 	var names []string
 	for _, entry := range entries {
 		name := entry.Name()
-		if !entry.Type().IsRegular() || name == current ||
-			!strings.HasPrefix(name, "fmos-") || !strings.HasSuffix(name, ".txt") {
+		isLog := strings.HasPrefix(name, "fmos-") && strings.HasSuffix(name, ".txt")
+		isRecording := strings.HasPrefix(name, "fmos-monitor-") && strings.HasSuffix(name, ".csv")
+		if !entry.Type().IsRegular() || name == current || s.recordings[name] || !(isLog || isRecording) {
 			continue
 		}
 		names = append(names, name)
 	}
 	return names, nil
+}
+
+// CreateRecording creates the CSV file for a Monitor PC recording in the
+// logs folder, named after its start time, such as
+// fmos-monitor-2026-12-11_23-30-00.csv. Delete old logs keeps it for the rest
+// of this session.
+func (s *Session) CreateRecording(started time.Time) (*os.File, error) {
+	file, err := createFile(s.Dir(), "fmos-monitor-"+started.Format("2006-01-02_15-04-05"), ".csv")
+	if err != nil {
+		return nil, fmt.Errorf("could not create a recording file in %s: %w", s.Dir(), err)
+	}
+	if s.recordings == nil {
+		s.recordings = map[string]bool{}
+	}
+	s.recordings[filepath.Base(file.Name())] = true
+	return file, nil
+}
+
+// LogRecording writes the summary of a Monitor PC recording, already put
+// into lines, and lists it in the end-of-session summary.
+func (s *Session) LogRecording(summary string, lines []string) error {
+	var text strings.Builder
+	text.WriteString("\nMonitor PC\n")
+	for _, line := range lines {
+		fmt.Fprintf(&text, "  %s\n", line)
+	}
+	s.actions = append(s.actions, "Monitor PC: "+summary)
+	if _, err := s.file.WriteString(text.String()); err != nil {
+		return err
+	}
+	return s.file.Sync()
 }
 
 // DeleteOldLogs deletes the logs of earlier sessions and keeps this one. It
@@ -230,14 +264,19 @@ func (s *Session) Close() error {
 }
 
 // createLogFile creates a new file named after the start time, such as
-// fmos-2026-10-22_13-45-10.txt. If two sessions start in the same second (for
-// example when FMOS restarts as Administrator), later ones get "-2", "-3", ...
+// fmos-2026-10-22_13-45-10.txt.
 func createLogFile(dir string, started time.Time) (*os.File, error) {
-	base := "fmos-" + started.Format("2006-01-02_15-04-05")
+	return createFile(dir, "fmos-"+started.Format("2006-01-02_15-04-05"), ".txt")
+}
+
+// createFile creates a new file named base plus ext. If that name is taken
+// (for example when two sessions start in the same second because FMOS
+// restarted as Administrator), later ones get "-2", "-3", ...
+func createFile(dir, base, ext string) (*os.File, error) {
 	for attempt := 1; ; attempt++ {
-		name := base + ".txt"
+		name := base + ext
 		if attempt > 1 {
-			name = fmt.Sprintf("%s-%d.txt", base, attempt)
+			name = fmt.Sprintf("%s-%d%s", base, attempt, ext)
 		}
 		file, err := os.OpenFile(filepath.Join(dir, name), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 		if errors.Is(err, fs.ErrExist) && attempt < 100 {
