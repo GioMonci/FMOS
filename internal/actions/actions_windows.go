@@ -130,6 +130,9 @@ func all() []Action {
 				"on this PC.",
 			NeedsInternet: true,
 		},
+		windowsUpdateEntry(),
+		optionalUpdatesEntry(),
+		checkDriversEntry(),
 		graphicsAppEntry(),
 		{
 			ID:      "network-details",

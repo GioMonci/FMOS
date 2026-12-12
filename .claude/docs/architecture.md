@@ -25,7 +25,8 @@ them.
 
 Menu sections: **OS Repair** (DISM/SFC scan and fix, drive health, CHKDSK
 scan), **Tools** (install and update apps with winget, Store app updates, the
-graphics card app; later drivers, Defender, Monitor PC), **Network** (network details; later
+Windows Update and optional updates, driver checks, the graphics card app; later
+Defender, Monitor PC), **Network** (network details; later
 connection, speed, local devices, per-app usage), **Logs** (open the logs
 folder, delete old logs), **Updates** (check for and install a newer FMOS),
 **Mascot** (pick the mascot, turn the intro on or off).
