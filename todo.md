@@ -35,48 +35,6 @@ then move the step to `done.md` with a short summary.
 
 ## Phase 4: Windows Tools
 
-### 18. [ ] Driver checks and updates
-
-Built, waiting to be verified. Tools > Drivers has Check drivers next to the
-existing Graphics card app (the vendor links, from step 16b), and a new
-Tools > Windows Update group has two Link entries:
-
-- **Check drivers** (`check-drivers`, read-only, no admin): two fixed
-  PowerShell scripts in `drivers_windows.go`. One lists devices with a
-  problem code (`Win32_PnPEntity`), with what each common code means. Code
-  22 (turned off) counts as fine, and code 45 (not plugged in) is left out.
-  The other lists each graphics card's driver version and date
-  (`Win32_VideoController`), with NVIDIA's short version (such as 560.94), and
-  flags the basic display driver or a driver over a year old. Both end with
-  an "FMOS result:" line, so the verdict works in every Windows language.
-  `pnputil` was not used, because its output is translated and gives no
-  result line to read.
-- **Windows Update** (`windows-update`): opens `ms-settings:windowsupdate`,
-  where Windows installs its regular updates and important drivers.
-- **Optional updates** (`optional-updates`): opens
-  `ms-settings:windowsupdate-optionalupdates`. It was first called "Optional
-  driver updates", but that page also holds preview updates, so it is named
-  after the page, and its note says where the drivers are.
-- Nothing uninstalls, rolls back, or changes drivers, and FMOS never changes
-  Windows Update's settings.
-
-Tested on Windows 11 on 2026-12-11 (`.claude/docs/testing.md`): both
-scripts on real hardware, and with made-up devices for every result
-(missing driver, unknown code, turned off only, basic display driver, old
-NVIDIA driver, no graphics). Settings opened on Windows Update > Optional
-updates.
-
-To verify on Windows:
-
-- [ ] Tools > Check drivers runs, lists your graphics drivers with versions
-  and dates, and gives a sensible verdict.
-- [ ] Tools > Windows Update opens Settings on the main Windows Update page.
-- [ ] Tools > Optional updates opens Settings on Optional updates, and the
-  note says to look under "Driver updates".
-- [ ] All three are in the session log.
-- [ ] If you have a PC with a device problem (a yellow mark in Device
-  Manager), Check drivers lists it.
-
 ### 19. [ ] Microsoft Defender scans
 
 - Check whether Defender is available and active. If another antivirus is in
@@ -286,6 +244,9 @@ for the warning signs that existing tools already check, and explain them.
   terminal windows.
 - On Windows 10: Tools > Update Store apps opens the Store on its updates
   page (step 17 was only checked on Windows 11).
+- On a PC with a device problem (a yellow mark in Device Manager): Tools >
+  Check drivers lists it with the right meaning (step 18 only tested that
+  with made-up devices).
 - Update `README.md` and the website with the final download, usage, risk, and
   recovery guidance.
 - Tests and CI stay deferred unless they are requested separately.

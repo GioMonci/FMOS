@@ -184,3 +184,11 @@ Tools > Update Store apps opens the Store's "Updates & downloads" page
 click "Check for updates". Listing Store updates through winget's `msstore`
 source was dropped, because it did not list any installed Store apps.
 Checked on Windows 11 on 2026-12-11; Windows 10 is left for step 31.
+
+### 18. Driver checks and updates
+Tools > Check drivers lists devices with a Windows problem code and each
+graphics driver's version and date (with NVIDIA's short version), from two
+fixed read-only PowerShell scripts whose result lines work in every Windows
+language. Tools > Windows Update and Optional updates open those Settings
+pages. Checked on Windows 11 on 2026-12-11; a real device problem was only
+tested with made-up devices, so it is left for step 31.
