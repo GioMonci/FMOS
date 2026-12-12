@@ -25,11 +25,11 @@ then move the step to `done.md` with a short summary.
 
 ## Check at the next release
 
-- [ ] The Updates screen links to the release page instead of showing the
-  release notes (built after 0.1.4). After publishing 0.1.5, open a
-  `0.1.5-dev` build's Updates screen: it should offer 0.1.5, show the link,
-  and fit the window. Copies up to 0.1.4 still print the notes, so keep
-  release notes to a few short lines.
+- [ ] After publishing 0.1.6, run the real 0.1.5 download: its Updates screen
+  should offer 0.1.6 with the link to the release page, and installing it
+  should work. (The link itself was checked with a `0.1.5-dev` build on
+  2026-12-11.) Copies up to 0.1.4 still print the notes, so keep release
+  notes to a few short lines.
 
 ## Phase 3: Windows OS Repair
 
