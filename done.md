@@ -177,3 +177,10 @@ position) with nothing ticked, then runs one `winget upgrade --id <ID>
 --exact ...` per ticked app after the review and Y, never `--all`. Every
 checklist item passed on Windows on 2026-12-06, including a real update, a
 declined permission prompt, and the "everything is up to date" screen.
+
+### 17. Microsoft Store updates
+Tools > Update Store apps opens the Store's "Updates & downloads" page
+(`ms-windows-store://downloadsandupdates`), notes it in the log, and says to
+click "Check for updates". Listing Store updates through winget's `msstore`
+source was dropped, because it did not list any installed Store apps.
+Checked on Windows 11 on 2026-12-11; Windows 10 is left for step 31.

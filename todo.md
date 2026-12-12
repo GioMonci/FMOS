@@ -35,30 +35,6 @@ then move the step to `done.md` with a short summary.
 
 ## Phase 4: Windows Tools
 
-### 17. [ ] Microsoft Store updates
-
-Built, waiting to be verified: Tools > Update Store apps (`store-updates`)
-opens `ms-windows-store://downloadsandupdates` through `platform.OpenURL`,
-notes it in the session log, and says to click "Check for updates" ("Get
-updates" in older Stores). It is a new kind of menu entry (`Action.Link`),
-with no review screen because it runs nothing.
-
-Tested on Windows 11 on 2026-12-11 (`.claude/docs/testing.md`): the Store
-opened on "Updates & downloads", the note showed and cleared, and the log
-line was written. Still to be tried by hand.
-
-- Dropped: listing Store updates through winget's `msstore` source. On a
-  test PC with Store apps installed, `winget upgrade --source msstore` and
-  `winget list --source msstore` both said "No installed package found", so
-  it would show nothing.
-
-To verify on Windows:
-
-- [ ] Tools > Update Store apps opens the Store on its updates page (Windows 11).
-- [ ] The same on Windows 10, if a Windows 10 PC or VM is available.
-- [ ] The note under the details says what to click, and moving the cursor clears it.
-- [ ] The session log has an "Update Store apps: opened ..." line.
-
 ### 18. [ ] Driver checks and updates
 
 - List devices with problems (for example `pnputil /enum-devices /problem`). Read-only.
@@ -275,6 +251,8 @@ for the warning signs that existing tools already check, and explain them.
   folder that cannot be written, Defender turned off or replaced by another
   antivirus, missing winget, command failures, failed updates, and small
   terminal windows.
+- On Windows 10: Tools > Update Store apps opens the Store on its updates
+  page (step 17 was only checked on Windows 11).
 - Update `README.md` and the website with the final download, usage, risk, and
   recovery guidance.
 - Tests and CI stay deferred unless they are requested separately.
