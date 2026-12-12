@@ -393,6 +393,13 @@ func (m model) actionDetailLines(action actions.Action, width int) []string {
 	if action.WebPages {
 		return append(lines, m.pagesDetailLines(width)...)
 	}
+	if action.Link != "" {
+		lines = append(lines, "", headingStyle.Render("WHAT IT OPENS"))
+		for _, line := range wrapLines(action.Link, width) {
+			lines = append(lines, commandStyle.Render(line))
+		}
+		return append(lines, m.noticeLines(width)...)
+	}
 	lines = append(lines, "", headingStyle.Render("WHAT IT RUNS"))
 
 	usesLabel := false
@@ -413,11 +420,16 @@ func (m model) actionDetailLines(action actions.Action, width int) []string {
 	case usesLabel:
 		lines = append(lines, "", mutedStyle.Render("The full command is saved in this session's log."))
 	}
-	if m.notice != "" {
-		lines = append(lines, "")
-		lines = append(lines, wrapLines(titleStyle.Render(m.notice), width)...)
+	return append(lines, m.noticeLines(width)...)
+}
+
+// noticeLines shows the latest notice, such as why an action did not start,
+// under the selected action's details.
+func (m model) noticeLines(width int) []string {
+	if m.notice == "" {
+		return nil
 	}
-	return lines
+	return append([]string{""}, wrapLines(titleStyle.Render(m.notice), width)...)
 }
 
 // stepNumber is a step's number with the space after it, such as "1  ".
@@ -474,7 +486,7 @@ func (m model) keyHints() []hint {
 		chosen := actions.InSection(m.section().id)[m.actionCursor]
 		enter := hint{key: "enter", does: "run"}
 		switch {
-		case chosen.WebPages:
+		case chosen.WebPages || chosen.Link != "":
 			enter.does = "open"
 		case chosen.NeedsReview(platform.IsAdmin()):
 			enter.does = "review"

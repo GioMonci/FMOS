@@ -24,8 +24,8 @@ them.
 ```
 
 Menu sections: **OS Repair** (DISM/SFC scan and fix, drive health, CHKDSK
-scan), **Tools** (install apps with winget; later app updates, drivers, Store
-updates, Defender, Monitor PC), **Network** (network details; later
+scan), **Tools** (install and update apps with winget, Store app updates, the
+graphics card app; later drivers, Defender, Monitor PC), **Network** (network details; later
 connection, speed, local devices, per-app usage), **Logs** (open the logs
 folder, delete old logs), **Updates** (check for and install a newer FMOS),
 **Mascot** (pick the mascot, turn the intro on or off).
@@ -75,6 +75,9 @@ list of structs, not a plugin system.
   (tick what to work on, such as which apps to install, then review) and
   `WebPages` (official web pages to open in the browser, such as the
   graphics card app's download page; it runs nothing, so it has no review).
+- A `Link` entry runs nothing either: choosing it opens one fixed address in
+  its default app (such as the Microsoft Store's updates page) and notes it
+  in the log.
 
 ## Screens and flow
 

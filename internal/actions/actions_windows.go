@@ -114,6 +114,22 @@ func all() []Action {
 		},
 		installAppsEntry(),
 		updateAppsEntry(),
+		{
+			ID:      "store-updates",
+			Section: "tools",
+			Group:   "Apps",
+			Name:    "Update Store apps",
+			Description: "Opens the Microsoft Store's page for app updates. Apps that came " +
+				"from the Store, such as Photos, Calculator, and many games, update there " +
+				"instead of through winget. Click \"Check for updates\" on that page. FMOS " +
+				"does not install anything itself.",
+			Link: "ms-windows-store://downloadsandupdates",
+			Opened: "Opened the Microsoft Store. Click \"Check for updates\" (\"Get updates\" " +
+				"in older versions of the Store) to update your Store apps. If Windows asks " +
+				"which app to open it with instead, the Microsoft Store is not installed " +
+				"on this PC.",
+			NeedsInternet: true,
+		},
 		graphicsAppEntry(),
 		{
 			ID:      "network-details",

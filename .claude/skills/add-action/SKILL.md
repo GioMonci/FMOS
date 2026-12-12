@@ -32,5 +32,7 @@ first.
 6. **Docs:** add a row to the README's "What FMOS can do" table (see
    `.claude/docs/writing.md`; keep the README short), and note in the `todo.md` step what was
    built and what is left to verify.
-7. **Check:** run the `check` skill. Then tell the user exactly what to verify
-   on a real Windows machine; do not check off the todo item yourself.
+7. **Check:** run the `check` skill, then test it on the machine as
+   `.claude/docs/testing.md` describes (ask before anything that installs,
+   downloads, or changes the system). Then tell the user exactly what to
+   verify on a real Windows machine; do not check off the todo item yourself.

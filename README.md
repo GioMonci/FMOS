@@ -24,6 +24,7 @@ what they found, and keeps a log you can send to someone helping you.
 | **OS Repair > Scan drive C: for errors** | Checks the Windows drive for file system errors (CHKDSK, read-only) | Windows |
 | **Tools > Install apps** | Pick apps (Firefox, Chrome, Discord, Steam, VS Code, Git, 7-Zip, VLC) and install them with winget. You review the exact commands and press Y; installs run silently and accept each app's license terms | Windows |
 | **Tools > Update apps** | Lists the apps winget can update and updates the ones you tick. Nothing is ticked for you, and FMOS never updates everything at once | Windows |
+| **Tools > Update Store apps** | Opens the Microsoft Store's updates page, where apps from the Store (Photos, Calculator, many games) update. FMOS itself installs nothing | Windows |
 | **Tools > Graphics card app** | Finds who made your graphics card and opens the official download page for its app (NVIDIA App, AMD Software: Adrenalin Edition, or Intel Driver & Support Assistant). FMOS itself downloads nothing | Windows |
 | **Network > Show network details** | Lists your network adapters and addresses | All |
 | **Logs** | Saves a log of every session, and deletes old ones when you ask | All |

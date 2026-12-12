@@ -26,6 +26,7 @@ macOS and Debian-based Linux later.
 - [Code style](.claude/docs/code-style.md): Go, platforms, dependencies
 - [Writing](.claude/docs/writing.md): screen text, errors, docs
 - [Releases](.claude/docs/releases.md): builds, file names, updates
+- [Testing](.claude/docs/testing.md): testing before handing a step over, and what to ask first
 - [Revealing information](.claude/docs/revealing-info.md): what never goes in repo files
 
 ## Workflows

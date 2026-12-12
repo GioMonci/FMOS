@@ -18,10 +18,27 @@ func (m model) chooseAction(action actions.Action) (tea.Model, tea.Cmd) {
 	if action.WebPages {
 		return m.openPages(action), nil
 	}
+	if action.Link != "" {
+		return m.openLink(action), nil
+	}
 	if action.NeedsReview(platform.IsAdmin()) {
 		return m.openReview(action), nil
 	}
 	return m.startAction(action)
+}
+
+// openLink opens a menu entry's fixed address, such as a Microsoft Store
+// page, and notes it in the session log. The section screen stays, with a
+// note under the entry's details saying what to do next.
+func (m model) openLink(action actions.Action) model {
+	if err := platform.OpenURL(action.Link); err != nil {
+		m.notice = "Could not open it: " + err.Error() + "."
+		m.writeNote(action.Name + ": could not open " + action.Link + ": " + err.Error())
+		return m
+	}
+	m.notice = action.Opened
+	m.writeNote(action.Name + ": opened " + action.Link)
+	return m
 }
 
 // openReview shows the review screen for an action, with the menu behind it

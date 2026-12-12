@@ -222,9 +222,11 @@ func (m model) handleSectionKey(key string) (tea.Model, tea.Cmd) {
 	case "up", "k", "w":
 		m.actionCursor = max(m.actionCursor-1, 0)
 		m.detailTop = 0
+		m.notice = "" // it was about the entry the cursor left
 	case "down", "j", "s":
 		m.actionCursor = min(m.actionCursor+1, max(choices-1, 0))
 		m.detailTop = 0
+		m.notice = ""
 	case "pgup":
 		m.detailTop = max(m.detailTop-5, 0)
 	case "pgdown":
