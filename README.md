@@ -140,8 +140,9 @@ keys you can use.
 **How actions work:**
 
 - **Checks** only read, start right away, and can be stopped with Esc.
-- **Repairs** show a review screen first (what it does, the exact command,
-  and whether it needs Administrator, internet, or a restart) and wait for
+- **Repairs** show a review screen first (what it does, each step, and
+  whether it needs Administrator, internet, or a restart; the letter **O**
+  shows the exact commands) and wait for
   **Y**. Once started, a repair cannot be stopped, so Windows is never left
   half-repaired.
 - **Results:** one plain-English answer, then a line per step: **[OK]** fine,

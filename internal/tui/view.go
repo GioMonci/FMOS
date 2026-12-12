@@ -416,7 +416,7 @@ func (m model) actionDetailLines(action actions.Action, width int) []string {
 	}
 	switch {
 	case usesLabel && action.NeedsReview(platform.IsAdmin()):
-		lines = append(lines, "", mutedStyle.Render("The full command is shown before it runs, and saved in the log."))
+		lines = append(lines, "", mutedStyle.Render("The full command is on the review screen (letter O), and saved in the log."))
 	case usesLabel:
 		lines = append(lines, "", mutedStyle.Render("The full command is saved in this session's log."))
 	}

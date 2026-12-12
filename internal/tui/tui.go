@@ -58,6 +58,7 @@ type model struct {
 	log          *logging.Session // nil when logs cannot be saved
 	logErr       error            // why logs cannot be saved, if they cannot
 	review       actions.Action   // the action on the review screen
+	showCommands bool             // the review screen shows each step's full command (letter O)
 	task         *task            // the action running or last run, if any
 	picker       *pickerState     // the pick screen, while it is open or behind its review
 	pages        pagesState       // the pages screen, while it is open

@@ -56,6 +56,7 @@ func (m model) openReview(action actions.Action) model {
 	}
 	m.review = action
 	m.screen = reviewScreen
+	m.showCommands = false
 	m.detailTop = 0
 	m.notice = ""
 	return m
@@ -82,6 +83,9 @@ func (m model) handleReviewKey(key string) (tea.Model, tea.Cmd) {
 		m.detailTop = max(m.detailTop-5, 0)
 	case "pgdown":
 		m.detailTop = min(m.detailTop+5, m.reviewMaxTop())
+	case "o":
+		m.showCommands = !m.showCommands
+		m.detailTop = min(m.detailTop, m.reviewMaxTop())
 	case "y":
 		if m.needsAdminRestart() && m.updates.installing {
 			// Restarting closes this copy, which must not happen while an
@@ -126,7 +130,8 @@ func (m model) restartAsAdmin() (tea.Model, tea.Cmd) {
 }
 
 // renderReview draws the review screen: what kind of action this is, what
-// it does, every command it runs in full, and what Y will do. It scrolls
+// it does, each step it runs (with its full command after the letter O), and
+// what Y will do. It scrolls
 // when it is taller than the screen.
 func (m model) renderReview(width, height int) string {
 	border := accent
@@ -149,9 +154,15 @@ func (m model) reviewLines(width int) []string {
 	lines = append(lines, "", headingStyle.Render("STEPS"))
 	for i, step := range action.Steps {
 		lines = append(lines, mutedStyle.Render(stepNumber(i))+step.Name)
+		if !m.showCommands {
+			continue
+		}
 		for _, line := range wrapLines(shortCommand(step.Command()), width-3) {
 			lines = append(lines, "   "+commandStyle.Render(line))
 		}
+	}
+	if !m.showCommands {
+		lines = append(lines, mutedStyle.Render("Press the letter O to see the exact command for each step."))
 	}
 	switch {
 	case action.Independent && len(action.Steps) > 1:
@@ -198,7 +209,11 @@ func (m model) reviewKeyHints() []hint {
 	if m.needsAdminRestart() {
 		yes.does = "restart as Administrator"
 	}
-	hints := []hint{yes, {key: "esc", does: "back"}}
+	commands := hint{key: "letter O", does: "show commands"}
+	if m.showCommands {
+		commands.does = "hide commands"
+	}
+	hints := []hint{yes, commands, {key: "esc", does: "back"}}
 	if m.reviewMaxTop() > 0 {
 		hints = append(hints, hint{key: "↑↓", does: "scroll"})
 	}
