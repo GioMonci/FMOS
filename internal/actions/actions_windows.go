@@ -138,6 +138,7 @@ func all() []Action {
 		defenderScanEntry(false),
 		defenderScanEntry(true),
 		monitorEntry(),
+		connectionOverviewEntry(),
 		{
 			ID:      "network-details",
 			Section: "network",

@@ -154,6 +154,34 @@ The goal is to help answer "why am I lagging?"
   (`netsh wlan show interfaces`).
 - Explain that link speed is not the same as internet speed.
 
+Built (waiting for a check on Windows):
+
+- Network > Connection overview (read-only, no admin) runs one fixed
+  PowerShell script and shows its plain-English output, with no Findings,
+  because the overview is the result (like Show network details).
+- Per physical adapter: connected, not connected, or turned off; Wi-Fi or
+  cable; link speed; IPv4 address (from the router, set by hand, or a
+  169.254 address Windows made up); gateway; DNS (named when it is the
+  router, Cloudflare, Google, Quad9, or OpenDNS); and whether Windows reached
+  the internet (the connection profile's level, a number). Active virtual
+  adapters (VPNs, virtual machines) are listed with a note about lag.
+- Wi-Fi from `netsh wlan show interfaces`, reading only values that look the
+  same in every language: the "SSID" line (the network profile's name if it
+  is missing), signal "%", band "GHz", and "802.11xx" (shown as Wi-Fi 4 to
+  7). When netsh shares none of them, the screen says to turn on Location.
+- "What this means" ends with one line per finding: not connected, no
+  address from the router, no internet, weak or fair signal, 2.4 GHz, both
+  Wi-Fi and cable, and link speed versus internet speed.
+- Tested here: the real screens and log on Wi-Fi (connected) with an
+  unplugged USB Ethernet adapter, about 3 seconds. Made-up cases through
+  stubbed commands: weak 2.4 GHz Wi-Fi, a 169.254 address, no gateway, a
+  VPN, a turned-off adapter, German-style netsh output, and netsh's
+  Location message.
+- Not yet run: Location turned off for real, a connected cable, a
+  non-English Windows, and a PC with no Wi-Fi adapter. Output lines are cut,
+  not wrapped, in windows narrower than about 120 columns, as for Show
+  network details.
+
 ### 22. [ ] Speed and latency check
 
 - Ping the gateway and a public host. Explain what the result means: slow to
