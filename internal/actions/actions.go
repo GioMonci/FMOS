@@ -55,8 +55,17 @@ type Step struct {
 	// ExitZeroIsGood is true for programs whose exit code is reliable, such
 	// as winget: when no Finding matches, exit code 0 means it worked.
 	ExitZeroIsGood bool
-	Label          string // short name for a long command, such as "PowerShell: Get-PhysicalDisk (read-only script)"
-	Findings       []Finding
+	// Done and NotDone, for an ExitZeroIsGood step, replace the general
+	// "Done." and "It did not work" with what that program's result means.
+	Done    string
+	NotDone string
+	// KeepGoing is true for a step whose failure does not stop the steps
+	// after it, even in a system-changing action, such as a virus
+	// definitions update before a scan: the scan still runs with the
+	// definitions Defender already has.
+	KeepGoing bool
+	Label     string // short name for a long command, such as "PowerShell: Get-PhysicalDisk (read-only script)"
+	Findings  []Finding
 }
 
 // Finding is a sentence a program prints to say what it found, and what that
@@ -87,9 +96,15 @@ func (s Step) Meaning(result runner.Result) string {
 		return finding.Meaning
 	}
 	if s.ExitZeroIsGood && result.Outcome == runner.Finished {
+		if s.Done != "" {
+			return s.Done
+		}
 		return "Done."
 	}
 	if s.ExitZeroIsGood && result.Outcome == runner.Failed {
+		if s.NotDone != "" {
+			return s.NotDone + " (Exit code " + result.ExitCodeText() + ".)"
+		}
 		return "It did not work (exit code " + result.ExitCodeText() + "). The details are in this session's log."
 	}
 	if len(s.Findings) == 0 || !ranToTheEnd(result) {
@@ -142,12 +157,13 @@ func outputContains(output []string, phrase string) bool {
 // after this result. A check runs every step, so the user sees everything it
 // found. A repair stops as soon as a step does not give a good result,
 // because the later steps depend on it (SFC repairs from the files DISM
-// repairs). Nothing goes on after the user stops a run.
+// repairs), unless the step is marked KeepGoing. Nothing goes on after the
+// user stops a run.
 func (a Action) ContinueAfter(step Step, result runner.Result) bool {
 	if result.Outcome == runner.Stopped {
 		return false
 	}
-	if a.ChangesSystem && !a.Independent {
+	if a.ChangesSystem && !a.Independent && !step.KeepGoing {
 		return step.Good(result)
 	}
 	return true
@@ -158,6 +174,17 @@ func (a Action) ContinueAfter(step Step, result runner.Result) bool {
 func (a Action) HasFindings() bool {
 	for _, step := range a.Steps {
 		if len(step.Findings) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// HasKeepGoing reports whether any step is marked KeepGoing, so the review
+// screen does not claim that each step depends on the one before it.
+func (a Action) HasKeepGoing() bool {
+	for _, step := range a.Steps {
+		if step.KeepGoing {
 			return true
 		}
 	}

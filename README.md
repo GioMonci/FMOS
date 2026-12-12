@@ -29,13 +29,15 @@ what they found, and keeps a log you can send to someone helping you.
 | **Tools > Windows Update** | Opens Windows Update in Settings, where Windows installs its own updates. FMOS itself installs nothing | Windows |
 | **Tools > Optional updates** | Opens Windows Update's optional updates page: extra drivers and preview updates Windows does not install by itself. FMOS itself installs nothing | Windows |
 | **Tools > Graphics card app** | Finds who made your graphics card and opens the official download page for its app (NVIDIA App, AMD Software: Adrenalin Edition, or Intel Driver & Support Assistant). FMOS itself downloads nothing | Windows |
+| **Tools > Check virus protection** | Shows whether Microsoft Defender or another antivirus app protects your PC, how old its virus definitions are, and when it last scanned. Changes nothing | Windows |
+| **Tools > Quick virus scan / Full virus scan** | Updates Microsoft Defender's virus definitions, scans with Defender, and reports what it found and anything it did not remove. Defender may quarantine or remove threats, by its own settings. Never runs when another antivirus app is in charge | Windows |
 | **Network > Show network details** | Lists your network adapters and addresses | All |
 | **Logs** | Saves a log of every session, and deletes old ones when you ask | All |
 | **Updates** | Checks for a new FMOS version and installs it when you choose | All (Linux: check only) |
 | **Mascot** | A talking, blinking mascot on the main screen (a skull, a devil, or a cow) that shares PC tips and how your scans went, and a short intro when FMOS opens (any key skips it). Pick one, or turn either off, in the Mascot menu | All |
 
-**Coming next:** driver and Microsoft Store updates, Microsoft Defender
-scans, and network speed checks.
+**Coming next:** Monitor PC (what uses your computer while you are away) and
+network speed checks.
 
 ## Getting FMOS
 

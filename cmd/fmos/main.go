@@ -12,7 +12,7 @@ import (
 
 // version is the FMOS version. Release builds can set it with
 // -ldflags "-X main.version=<version>".
-var version = "0.1.5-dev"
+var version = "0.1.6-dev"
 
 func main() {
 	os.Exit(run(os.Args[1:]))

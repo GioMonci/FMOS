@@ -175,7 +175,7 @@ func (t *task) skipReason() string {
 	if len(t.results) > 0 && t.results[len(t.results)-1].Outcome == runner.Stopped {
 		return "you stopped it before this step."
 	}
-	return "the step before it did not succeed, and this step depends on it."
+	return "an earlier step did not succeed, and this step depends on it."
 }
 
 // stepTitle names a step for the screen, such as "Step 2 of 3: DISM full scan".
@@ -570,15 +570,18 @@ func shortCommand(command runner.Command) string {
 	return command.String()
 }
 
-// formatElapsed returns text like "less than a second", "12s", or "3m 05s".
+// formatElapsed returns text like "less than a second", "12s", "3m 05s", or
+// "1h 20m 05s" (a full virus scan can take hours).
 func formatElapsed(elapsed time.Duration) string {
 	switch {
 	case elapsed < time.Second:
 		return "less than a second"
 	case elapsed < time.Minute:
 		return fmt.Sprintf("%ds", int(elapsed.Seconds()))
-	default:
+	case elapsed < time.Hour:
 		return fmt.Sprintf("%dm %02ds", int(elapsed.Minutes()), int(elapsed.Seconds())%60)
+	default:
+		return fmt.Sprintf("%dh %02dm %02ds", int(elapsed.Hours()), int(elapsed.Minutes())%60, int(elapsed.Seconds())%60)
 	}
 }
 

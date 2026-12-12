@@ -25,8 +25,8 @@ them.
 
 Menu sections: **OS Repair** (DISM/SFC scan and fix, drive health, CHKDSK
 scan), **Tools** (install and update apps with winget, Store app updates, the
-Windows Update and optional updates, driver checks, the graphics card app; later
-Defender, Monitor PC), **Network** (network details; later
+Windows Update and optional updates, driver checks, the graphics card app,
+Microsoft Defender status and scans; later Monitor PC), **Network** (network details; later
 connection, speed, local devices, per-app usage), **Logs** (open the logs
 folder, delete old logs), **Updates** (check for and install a newer FMOS),
 **Mascot** (pick the mascot, turn the intro on or off).
@@ -69,7 +69,8 @@ list of structs, not a plugin system.
   (`AllGood` / `NotAllGood`). Output FMOS cannot explain is never called good.
 - A read-only action runs every step. A system-changing action stops at the
   first step without a good result (`ContinueAfter`), because later steps
-  depend on it. Skipped steps are shown and logged as "Not run".
+  depend on it, unless that step is marked `KeepGoing` (a virus definitions
+  update before a scan: the scan still runs with the old definitions). Skipped steps are shown and logged as "Not run".
 - `NeedsReview`: system-changing actions, and admin actions when FMOS is not
   admin, go through the review screen first. Other actions start right away.
 - Two kinds of menu entry open a screen first instead of running: `Picker`

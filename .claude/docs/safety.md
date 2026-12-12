@@ -59,6 +59,11 @@ control.
   because winget would otherwise wait for a typed answer nobody can give.
   The review screen says so plainly, and asks to close apps before updating
   them.
+- Microsoft Defender scans run only when Defender is the antivirus in
+  charge. FMOS never overrides another antivirus app and never changes
+  Defender's settings (real-time protection, exclusions). Defender decides
+  what to do with a threat, by its own settings, so scans count as
+  system-changing.
 - Apps that are not in winget, such as the graphics card makers' apps, are
   never downloaded by FMOS: it opens the maker's official page in the
   browser, from a fixed address in its own code.

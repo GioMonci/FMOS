@@ -134,6 +134,9 @@ func all() []Action {
 		optionalUpdatesEntry(),
 		checkDriversEntry(),
 		graphicsAppEntry(),
+		defenderStatusEntry(),
+		defenderScanEntry(false),
+		defenderScanEntry(true),
 		{
 			ID:      "network-details",
 			Section: "network",

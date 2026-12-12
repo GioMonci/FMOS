@@ -156,7 +156,7 @@ func (m model) reviewLines(width int) []string {
 	switch {
 	case action.Independent && len(action.Steps) > 1:
 		lines = append(lines, mutedStyle.Render("If one fails, FMOS still runs the others."))
-	case action.ChangesSystem && len(action.Steps) > 1:
+	case action.ChangesSystem && len(action.Steps) > 1 && !action.HasKeepGoing():
 		lines = append(lines, mutedStyle.Render("Each step only runs if the one before it succeeds."))
 	}
 
