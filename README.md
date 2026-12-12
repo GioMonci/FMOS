@@ -34,6 +34,9 @@ what they found, and keeps a log you can send to someone helping you.
 | **Tools > Monitor PC** | Records which programs use your processor, graphics card, memory, and disk every 5 seconds while its screen is open, including while you are away (such as overnight), then shows the busiest ones as text charts with their location and digital signature. Saves every sample as a CSV for Excel. Needs Administrator, so it sees every process. Keeps the PC from sleeping on its own while it records. Changes nothing | Windows |
 | **Network > Connection overview** | Explains how your PC is connected: Wi-Fi or cable, Wi-Fi signal and band, link speed, IP address, router, DNS, and whether Windows can reach the internet. Changes nothing | Windows |
 | **Network > Show network details** | Lists your network adapters and addresses | All |
+| **Network > Devices on your network** | Lists the devices your PC has talked to recently (router, printers, other PCs), from the list Windows already keeps. Does not scan your network | Windows |
+| **Network > What is using the network** | Lists the programs with network connections open right now, to the internet or your local network. Changes nothing | Windows |
+| **Network > Resource Monitor** | Opens Windows' Resource Monitor, whose Network tab shows how much each program sends and receives, live | Windows |
 | **Logs** | Saves a log of every session, and deletes old ones when you ask | All |
 | **Updates** | Checks for a new FMOS version and installs it when you choose | All (Linux: check only) |
 | **Mascot** | A talking, blinking mascot on the main screen (a skull, a devil, or a cow) that shares PC tips and how your scans went, and a short intro when FMOS opens (any key skips it). Pick one, or turn either off, in the Mascot menu | All |

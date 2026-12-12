@@ -198,12 +198,49 @@ Built (waiting for a check on Windows):
 - Active network scanning comes later, only as an explicit choice, and only on
   networks the user owns.
 
+Built (waiting for a check on Windows):
+
+- Network > Devices on your network (read-only, no admin): one fixed
+  PowerShell script, output shown as the result like the connection
+  overview. Per connected physical adapter: this PC's address, then each
+  device in `Get-NetNeighbor` (IPv4) with its IP, MAC, when it was seen
+  ("just now" for Reachable, "earlier" for Stale; states read as numbers),
+  and notes: "your router" (the gateway), a name if the DNS server knows one
+  (`Resolve-DnsName -DnsOnly`, never asking the device), and "private MAC"
+  for made-up addresses. Multicast and broadcast entries are left out.
+- The explanation says it only lists devices the PC talked to recently,
+  that FMOS did not scan, and what to do about an unknown device.
+- Tested here: real screens and log on Wi-Fi (router and one other
+  device, about 2 seconds). Names from DNS did not show here, because this
+  router does not answer PTR lookups. Not yet run: a router that does, a
+  connected cable, and a busier network.
+
 ### 24. [ ] What is using the network
 
 - Group open connections by app (`Get-NetTCPConnection` plus process names).
 - Live per-app bandwidth is hard to get from a simple command, so open
   Resource Monitor's Network tab (`resmon`) and point the user to it.
 - Read-only. FMOS does not end processes in the first version.
+
+Built (waiting for a check on Windows):
+
+- Network > What is using the network (read-only, no admin): one fixed
+  PowerShell script. Per program (grouped by name, with its description
+  when Windows shares it): established TCP connections to the internet and
+  to the local network, and open UDP ports (games, calls, streaming).
+  Loopback (127.x, ::1) is left out; UDP on 0.0.0.0 or :: counts.
+- Network > Resource Monitor is a link entry that opens
+  `System32\resmon.exe` (it cannot pick a tab, so it starts on Overview)
+  and says where the Network tab is and to sort by
+  "Total (B/sec)". On an admin account, Windows starts it as Administrator
+  without a prompt.
+- The Network menu now has two headings: Connection (overview, details)
+  and Devices and programs (devices, what is using the network, Resource
+  Monitor).
+- Tested here: real screens and log (under a second), and Resource Monitor
+  opening (screenshot). Not yet run: a game or call running (UDP counts),
+  a standard (non-admin) account opening Resource Monitor, and whether the
+  "Total (B/sec)" column name matches Resource Monitor's Network tab.
 
 ## Phase 6: macOS and Debian-based Linux
 

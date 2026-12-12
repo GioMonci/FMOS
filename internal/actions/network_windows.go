@@ -8,6 +8,7 @@ func connectionOverviewEntry() Action {
 	return Action{
 		ID:      "connection-overview",
 		Section: "network",
+		Group:   "Connection",
 		Name:    "Connection overview",
 		Description: "Shows how your PC is connected, in plain English: Wi-Fi or " +
 			"cable, Wi-Fi signal, link speed, IP address, router, DNS, and whether " +
@@ -246,3 +247,212 @@ if ($connected -gt 0) {
   '  - Link speed is how fast your PC talks to your router, not your internet'
   '    speed. Your internet speed depends on your plan, and is usually lower.'
 }`
+
+// networkDevicesEntry is the "Devices on your network" menu entry: the other
+// devices Windows already knows about, from its neighbor table. It sends
+// nothing to those devices. Scanning the network comes later, if ever, and
+// only as the user's explicit choice.
+func networkDevicesEntry() Action {
+	return Action{
+		ID:      "network-devices",
+		Section: "network",
+		Group:   "Devices and programs",
+		Name:    "Devices on your network",
+		Description: "Lists the devices on your network that your PC has talked to " +
+			"recently, such as your router or a printer, from a list Windows " +
+			"already keeps. It does not scan your network, so devices your PC has " +
+			"not talked to do not show up. Changes nothing, and takes a few seconds.",
+		Steps: []Step{{
+			Name:    "Devices on your network",
+			Program: powerShell(),
+			Label:   "PowerShell: Get-NetNeighbor (a fixed, read-only script)",
+			Args:    []string{"-NoProfile", "-NonInteractive", "-Command", networkDevicesScript},
+		}},
+	}
+}
+
+// networkDevicesScript lists, per connected physical adapter, the devices in
+// Windows' neighbor table (the ARP cache for IPv4), leaving out multicast
+// and broadcast entries, which are not devices. States are numbers (4 is
+// Stale, 5 is Reachable), so it works on every Windows language. Names come
+// only from DNS (the router usually answers), never by contacting the
+// devices. A MAC address whose second digit is 2, 6, A, or E is "locally
+// administered": phones and newer PCs make one up per Wi-Fi network for
+// privacy.
+const networkDevicesScript = `$ErrorActionPreference = 'Stop'
+$adapters = @(Get-NetAdapter -Physical | Where-Object { $_.InterfaceOperationalStatus -eq 1 } | Sort-Object Name)
+$total = 0
+if ($adapters.Count -eq 0) {
+  'Your PC is not connected to any network, so it does not know other devices.'
+}
+foreach ($a in $adapters) {
+  $gateways = @()
+  $own = @()
+  try {
+    $config = Get-NetIPConfiguration -InterfaceIndex $a.ifIndex
+    $gateways = @($config.IPv4DefaultGateway | Where-Object { $_ } | ForEach-Object { $_.NextHop })
+    $own = @($config.IPv4Address | Where-Object { $_ } | ForEach-Object { $_.IPAddress })
+  } catch { }
+  $neighbors = @(Get-NetNeighbor -InterfaceIndex $a.ifIndex -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object {
+    $state = [int]$_.State
+    $mac = [string]$_.LinkLayerAddress
+    $state -ge 2 -and $state -le 5 -and $mac -and
+      $mac -notmatch '^(00-){5}00$' -and $mac -notmatch '^FF-FF-FF-FF-FF-FF$' -and $mac -notmatch '^01-00-5E-' -and
+      [int](([string]$_.IPAddress) -split '\.')[0] -lt 224
+  } | Sort-Object { [version][string]$_.IPAddress })
+  $total += $neighbors.Count
+
+  if ($a -ne $adapters[0]) { '' }
+  '{0}: {1} other devices known' -f $a.Name, $neighbors.Count
+  if ($own.Count -gt 0) { '  This PC:  {0}' -f ($own -join ', ') }
+  if ($neighbors.Count -eq 0) { continue }
+  ''
+  '  {0,-15} {1,-17} {2,-9} {3}' -f 'IP address', 'MAC address', 'Seen', 'Name'
+  foreach ($n in $neighbors) {
+    $ip = [string]$n.IPAddress
+    $mac = [string]$n.LinkLayerAddress
+    $seen = 'checking'
+    if ([int]$n.State -eq 5) { $seen = 'just now' }
+    elseif ([int]$n.State -eq 4) { $seen = 'earlier' }
+    $notes = @()
+    if ($gateways -contains $ip) { $notes += 'your router' }
+    try {
+      $ptr = @(Resolve-DnsName -Name $ip -Type PTR -DnsOnly -QuickTimeout -ErrorAction SilentlyContinue | Where-Object { $_.NameHost })
+      if ($ptr.Count -gt 0) { $notes += $ptr[0].NameHost }
+    } catch { }
+    if ($mac -match '^.[26AE]') { $notes += 'private MAC' }
+    '  {0,-15} {1,-17} {2,-9} {3}' -f $ip, $mac, $seen, ($notes -join ', ')
+  }
+}
+
+''
+'What this means:'
+'  - This lists only devices your PC has talked to recently, such as your'
+'    router, a printer, or a PC whose shared folders you opened. Other'
+'    devices on your network do not show up, and one seen "earlier" may be'
+'    off now. FMOS did not scan your network; it read the list Windows keeps.'
+if ($total -gt 0) {
+  '  - "Private MAC" means the device made up its hardware address, as phones'
+  '    and newer PCs do on Wi-Fi for privacy. It is normal.'
+  '  - A device you do not recognize is usually a phone, TV, speaker, or'
+  '    other smart device. If you are worried, change your Wi-Fi password:'
+  '    only devices you give the new password to can connect after that.'
+}`
+
+// networkUsageEntry is the "What is using the network" menu entry: which
+// programs have connections open right now. It only reads. FMOS never ends
+// a program from here.
+func networkUsageEntry() Action {
+	return Action{
+		ID:      "network-usage",
+		Section: "network",
+		Group:   "Devices and programs",
+		Name:    "What is using the network",
+		Description: "Lists the programs that have network connections open right " +
+			"now, and how many go to the internet or to your local network. It is a " +
+			"snapshot; \"Resource Monitor\" shows how much each program sends and " +
+			"receives. Changes nothing, and takes a few seconds.",
+		Steps: []Step{{
+			Name:    "What is using the network",
+			Program: powerShell(),
+			Label:   "PowerShell: Get-NetTCPConnection, Get-NetUDPEndpoint (a fixed, read-only script)",
+			Args:    []string{"-NoProfile", "-NonInteractive", "-Command", networkUsageScript},
+		}},
+	}
+}
+
+// networkUsageScript counts, per program, its established TCP connections
+// (to the internet or to the local network) and its open UDP ports, which
+// games, calls, and streaming use. Connections inside the PC (loopback,
+// 127.x and ::1) are left out, because they never touch the network; a UDP
+// port on 0.0.0.0 or :: listens on every network, so it counts. Programs are grouped
+// by name, since one app can run several processes. It works without
+// Administrator: Windows lists every connection's process, though it hides
+// some system programs' descriptions.
+const networkUsageScript = `$ErrorActionPreference = 'Stop'
+function Get-Address($address) { return ([string]$address) -replace '^::ffff:', '' }
+function Test-Loopback($address) { return $address -match '^(127\.|::1$)' }
+function Test-Local($address) {
+  return $address -match '^(10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2[0-9]|3[01])\.|fe80:|f[cd][0-9a-f]{2}:)'
+}
+
+$processes = @{}
+foreach ($p in Get-Process) { $processes[[int]$p.Id] = $p }
+$rows = @{}
+function Get-Row($processId) {
+  $process = $processes[[int]$processId]
+  $name = 'process {0} (closed since)' -f $processId
+  $description = ''
+  if ($process) {
+    $name = $process.ProcessName
+    try { $description = [string]$process.Description } catch { }
+  }
+  $key = $name.ToLower()
+  if (-not $rows.ContainsKey($key)) {
+    $label = $name
+    if ($description -and $description -ne $name) { $label = '{0} ({1})' -f $name, $description }
+    if ($label.Length -gt 44) { $label = $label.Substring(0, 41) + '...' }
+    $rows[$key] = [pscustomobject]@{ Label = $label; Internet = 0; Local = 0; Udp = 0 }
+  }
+  return $rows[$key]
+}
+
+$internetCount = 0
+$localCount = 0
+foreach ($c in @(Get-NetTCPConnection -State Established -ErrorAction SilentlyContinue)) {
+  $remote = Get-Address $c.RemoteAddress
+  if (Test-Loopback $remote) { continue }
+  $row = Get-Row $c.OwningProcess
+  if (Test-Local $remote) { $row.Local++; $localCount++ } else { $row.Internet++; $internetCount++ }
+}
+foreach ($u in @(Get-NetUDPEndpoint -ErrorAction SilentlyContinue)) {
+  if (Test-Loopback (Get-Address $u.LocalAddress)) { continue }
+  $row = Get-Row $u.OwningProcess
+  $row.Udp++
+}
+
+'Open connections: {0} to the internet, {1} on your local network.' -f $internetCount, $localCount
+''
+if ($rows.Count -eq 0) {
+  'No program is using the network right now.'
+} else {
+  '  {0,-44} {1,8} {2,6} {3,4}' -f 'Program', 'Internet', 'Local', 'UDP'
+  $sorted = $rows.Values | Sort-Object @{ e = { $_.Internet + $_.Local }; Descending = $true }, @{ e = { $_.Udp }; Descending = $true }, Label
+  foreach ($r in $sorted) {
+    '  {0,-44} {1,8} {2,6} {3,4}' -f $r.Label, $r.Internet, $r.Local, $r.Udp
+  }
+}
+
+''
+'What this means:'
+'  - Internet and Local count each program''s open connections. An open'
+'    connection is not always busy: many just wait, like an open phone line.'
+'  - UDP counts the ports a program keeps open for quick messages, which'
+'    games, voice and video calls, and streaming use.'
+'  - svchost runs Windows'' own services, and System is Windows itself. Both'
+'    always have a few.'
+'  - This is a snapshot of right now. To see how much each program sends'
+'    and receives, choose "Resource Monitor" in this menu.'
+'  - FMOS never closes programs from here.'`
+
+// resourceMonitorEntry is the "Resource Monitor" menu entry. It opens
+// Windows' own Resource Monitor, whose Network tab shows each program's
+// traffic live, which no simple command can. FMOS runs nothing itself.
+func resourceMonitorEntry() Action {
+	return Action{
+		ID:      "resource-monitor",
+		Section: "network",
+		Group:   "Devices and programs",
+		Name:    "Resource Monitor",
+		Description: "Opens Windows' Resource Monitor. Its Network tab shows, live, " +
+			"how much each program sends and receives, which helps find what is " +
+			"slowing your connection. FMOS does not run anything itself.",
+		Link: system32("resmon.exe"),
+		Opened: "Opened Resource Monitor (it can take a few seconds). It starts on " +
+			"its Overview tab, so click the \"Network\" tab along the top (after " +
+			"Overview, CPU, Memory, and Disk). Its top list, \"Processes with " +
+			"Network Activity\", shows each program's traffic. Click \"Total (B/sec)\" to put the busiest " +
+			"first. Resource Monitor can also end programs; you do not need that " +
+			"just to look.",
+	}
+}

@@ -142,6 +142,7 @@ func all() []Action {
 		{
 			ID:      "network-details",
 			Section: "network",
+			Group:   "Connection",
 			Name:    "Show network details",
 			Description: "Lists your network adapters with their IP addresses, " +
 				"gateway, and DNS servers. It only reads information and changes nothing.",
@@ -151,6 +152,9 @@ func all() []Action {
 				Args:    []string{"/all"},
 			}},
 		},
+		networkDevicesEntry(),
+		networkUsageEntry(),
+		resourceMonitorEntry(),
 	}
 }
 
