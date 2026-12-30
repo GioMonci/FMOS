@@ -54,5 +54,6 @@ Version: $ARGUMENTS.
    `notes.md`, never anything from `build/dev/`. A full release, not a
    pre-release.
 7. Once the user says it is published, set `version` in `cmd/fmos/main.go`
-   to the next `-dev` version and offer to commit it.
+   to the next `-dev` version, rebuild the Windows file details for it ("Icon
+   and file details" in `.claude/docs/releases.md`), and offer to commit both.
 8. Remind the user to check a development build's Updates screen offers it.

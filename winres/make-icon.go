@@ -1,9 +1,9 @@
 //go:build ignore
 
-// make-icon draws the FMOS icon, a pixel-art skull, from the map below and
-// saves it as PNG files in every size Windows uses. Run it from the
-// repository root after changing the map, then rebuild the Windows resource
-// files (see winres/README.md):
+// make-icon draws the FMOS icon, "FMOS" stacked in cyan block letters on a
+// dark tile, in every size Windows uses. Run it from the repository root
+// after changing the art, then rebuild the Windows resource files (see "Icon
+// and file details" in .claude/docs/releases.md):
 //
 //	go run winres/make-icon.go
 package main
@@ -17,38 +17,29 @@ import (
 	"path/filepath"
 )
 
-// skull is the icon, one character per pixel:
-// . clear, K outline, W bone, G bone in shadow, R glowing eye.
-var skull = []string{
-	"................",
-	"....KKKKKKKK....",
-	"..KKWWWWWWWWKK..",
-	".KWWWWWWWWWWWWK.",
-	"KWWWWWWWWWWWWWGK",
-	"KWWWWWWWWWWWWWGK",
-	"KWKKKKWWWWKKKKGK",
-	"KWKRRKWWWWKRRKGK",
-	"KWKKKKWWWWKKKKGK",
-	"KWWWWWWKKWWWWWGK",
-	".KWWWWKWWKWWWGK.",
-	"..KWWWWWWWWWGK..",
-	"...KWWKWWKWWK...",
-	"...KWWKWWKGGK...",
-	"....KKKKKKKK....",
-	"................",
+// letters is the word, one character per pixel. The letters are the intro
+// animation's, with F, O, and S one pixel narrower.
+var letters = []string{
+	"####.#...#",
+	"#....##.##",
+	"###..#.#.#",
+	"#....#...#",
+	"#....#...#",
+	"..........",
+	".##...####",
+	"#..#.#....",
+	"#..#..###.",
+	"#..#.....#",
+	".##..####.",
 }
 
-var palette = map[byte]color.NRGBA{
-	'.': {0, 0, 0, 0},
-	'K': {0x1e, 0x1e, 0x1e, 0xff},
-	'W': {0xf2, 0xf2, 0xf2, 0xff},
-	'G': {0xb4, 0xb4, 0xb4, 0xff},
-	'R': {0xe7, 0x48, 0x56, 0xff},
-}
+var (
+	cyan = color.NRGBA{0x4f, 0xd1, 0xe0, 0xff}
+	dark = color.NRGBA{0x0d, 0x11, 0x17, 0xff}
+)
 
 func main() {
-	// Each size is the map scaled by a whole number, so every pixel stays sharp.
-	for _, size := range []int{16, 32, 48, 64, 128, 256} {
+	for _, size := range []int{16, 32, 48, 64, 72, 96, 128, 256} {
 		if err := save(size); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
@@ -57,25 +48,46 @@ func main() {
 }
 
 func save(size int) error {
-	scale := size / len(skull)
 	img := image.NewNRGBA(image.Rect(0, 0, size, size))
-	for y, row := range skull {
-		for x := 0; x < len(row); x++ {
-			c, ok := palette[row[x]]
-			if !ok {
-				return fmt.Errorf("unknown pixel %q in row %d", row[x], y)
-			}
-			for dy := 0; dy < scale; dy++ {
-				for dx := 0; dx < scale; dx++ {
-					img.SetNRGBA(x*scale+dx, y*scale+dy, c)
-				}
+	drawTile(img, size)
+
+	// Every letter pixel is a whole number of icon pixels, so it stays sharp.
+	scale := size / 16
+	left := (size - len(letters[0])*scale) / 2
+	top := (size - len(letters)*scale) / 2
+	for y := 0; y < len(letters)*scale; y++ {
+		for x := 0; x < len(letters[0])*scale; x++ {
+			if letters[y/scale][x/scale] == '#' {
+				img.SetNRGBA(left+x, top+y, cyan)
 			}
 		}
 	}
+
 	file, err := os.Create(filepath.Join("winres", fmt.Sprintf("icon%d.png", size)))
 	if err != nil {
 		return err
 	}
 	defer file.Close()
 	return png.Encode(file, img)
+}
+
+// drawTile fills the icon with the dark tile and its cyan border. Steps cut
+// from the corners make it look rounded.
+func drawTile(img *image.NRGBA, size int) {
+	step := max(1, size/24)
+	border := max(1, step/2)
+	inside := func(x, y, inset int) bool {
+		fromSide := min(x, size-1-x) - inset
+		fromEnd := min(y, size-1-y) - inset
+		return fromSide >= 0 && fromEnd >= 0 && fromSide/step+fromEnd/step >= 2
+	}
+	for y := 0; y < size; y++ {
+		for x := 0; x < size; x++ {
+			if inside(x, y, border) {
+				img.SetNRGBA(x, y, dark)
+			} else if inside(x, y, 0) {
+				img.SetNRGBA(x, y, cyan)
+			}
+		}
+	}
 }

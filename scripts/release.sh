@@ -75,6 +75,14 @@ if [[ "$(uname -s)/$(uname -m)" == "Darwin/arm64" ]]; then
   fi
 fi
 
+# Check 4: the file details Windows shows have the release version.
+for file in fmos-x64.exe fmos-arm64.exe; do
+  if ! LC_ALL=C tr -d '\0' < "$out/$file" | LC_ALL=C grep -acF "ProductVersion$version" >/dev/null; then
+    echo "Stopped: the file details in $file are not for version $version. Update them (\"Icon and file details\" in .claude/docs/releases.md), commit, delete $out, and run this again." >&2
+    exit 1
+  fi
+done
+
 cat > "$out/notes.md" <<EOF
 ## What's new in FMOS $version
 

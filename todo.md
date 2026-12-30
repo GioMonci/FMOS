@@ -140,6 +140,23 @@ Possible next additions, after the long test shows whether they are needed:
   Plain text written by Go, so no new dependency. Not a PNG: drawing text
   in an image needs a font package.
 
+### 32. [ ] FMOS icon and file details
+
+- An icon for the Windows `.exe`, and GioMonci as its author, for 0.1.6.
+- macOS and Linux later (Phase 6): a Mac program needs an `FMOS.app` to have
+  an icon, and Linux needs a shortcut file and an image next to the program.
+
+Built (waiting for a check on Windows):
+
+- The icon is FMOS in stacked cyan letters, the same at every size.
+- The file details have the name, GioMonci (company and copyright), and the
+  version. Windows still says "unknown publisher", which only signing fixes.
+- The website's browser tab uses the stacked letters.
+- Not yet run: `scripts/release.ps1` with its new check of the file details.
+- To check on Windows: the icon on the desktop, in File Explorer (small to
+  extra large), and on a shortcut; Properties > Details; and that FMOS and
+  its restart as Administrator still work.
+
 ## Phase 5: Windows Network
 
 The goal is to help answer "why am I lagging?"
@@ -358,15 +375,6 @@ for the warning signs that existing tools already check, and explain them.
   is showing.
 - More animations from the ASCII Art Archive (as intros, idle screens, or
   mascots). Each keeps its artist's credit, and must fit a 120x30 window.
-
-- FMOS icon: a pixel-art skull on the .exe (File Explorer, shortcuts, Start).
-  The art is already drawn: `winres/make-icon.go` makes PNGs from 16 to 256
-  pixels, and `winres/winres.json` lists them. Still to do: turn them into
-  `cmd/fmos/rsrc_windows_amd64.syso` and `_arm64.syso`, either with the
-  go-winres tool (run only when the icon changes) or a small FMOS-only
-  generator; then reuse the icon for the website. The taskbar shows Windows
-  Terminal's icon while FMOS runs there, so this changes the file's icon only.
-
 - A "Get help" menu item for helping people remotely. It opens the logs folder
   so they can send logs, and it opens Windows Quick Assist, which is built into
   Windows, for remote help.

@@ -58,7 +58,8 @@ Windows. Both do the same steps and checks, and make the same files.
    - Small fixes: `0.1.0` → `0.1.1`
    - New features: `0.1.1` → `0.2.0`
    - Usually it is the version in `cmd/fmos/main.go` without `-dev`. You do
-     not need to change that file: the script sets the version itself.
+     not need to change that file: the script sets the version itself. For any
+     other number, update the Windows file details first (step 7).
 
 3. **Run the script** from the `FMOS` folder.
 
@@ -77,15 +78,16 @@ Windows. Both do the same steps and checks, and make the same files.
    `-ExecutionPolicy Bypass` lets this one script run, because Windows blocks
    scripts by default. It does not change any Windows settings.
 
-   **Trying it out:** run either script with a test version such as `0.0.1`.
-   It only creates `build/release/v0.0.1/`, with no upload and no tag, so you
-   can simply delete that folder afterwards.
+   **Trying it out:** run either script with the next version (the one in
+   `cmd/fmos/main.go` without `-dev`). It only creates the folder below, with no
+   upload and no tag, so you can simply delete that folder afterwards.
 
    It creates `build/release/v0.1.0/` with `fmos-x64.exe`, `fmos-arm64.exe`,
    `fmos-macos`, `SHA256SUMS.txt`, and `notes.md`. Every program is built with
    `-trimpath` and the release version. The script checks that no folder paths
-   from this computer are left inside, that the fingerprints match, and that the
-   Mac build reports the right version. It stops if anything is wrong.
+   from this computer are left inside, that the fingerprints match, that the
+   build for this computer reports the right version, and that the file details
+   Windows shows have it too. It stops if anything is wrong.
 
 4. **Write the release notes** in `build/release/v0.1.0/notes.md`. Keep them
    short and plain English. FMOS's Updates screen links to the release page,
@@ -106,9 +108,14 @@ Windows. Both do the same steps and checks, and make the same files.
    the new version, because `0.1.0-dev` counts as older than `0.1.0`.
 
 7. **Start the next version.** Set `version` in `cmd/fmos/main.go` to the next
-   version with `-dev` (after releasing 0.1.0, `0.1.1-dev`) and commit it.
-   Otherwise development builds keep offering the release you just made as
-   an update.
+   version with `-dev` (after releasing 0.1.0, `0.1.1-dev`). Otherwise
+   development builds keep offering the release you just made as an update.
+   Then put the same version, without `-dev`, in the Windows file details, and
+   commit everything:
+
+   ```bash
+   go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64,arm64 --out cmd/fmos/rsrc --product-version 0.1.1 --file-version 0.1.1
+   ```
 
 Keep the file names exactly as the script makes them. The updater and the
 website's download links look for those names in every release.

@@ -30,7 +30,27 @@ include the first three plus `SHA256SUMS.txt`.
 - The two scripts must stay in step: change one, change the other the same
   way. Keep `release.ps1` plain ASCII (Windows PowerShell 5.1 misreads other
   characters in files without a BOM).
-- After a release, bump `version` to the next `-dev` and commit it.
+- After a release, bump `version` to the next `-dev`, update the version in
+  the file details (below), and commit both.
+
+## Icon and file details
+
+The icon and the details Windows shows (name, GioMonci, version) are in
+`cmd/fmos/rsrc_windows_amd64.syso` and `_arm64.syso`, which `go build` picks up
+by itself. They are committed, so building FMOS needs no extra tool. Rebuild
+them from the repository root after changing `winres/`, and for every new
+version (without `-dev`):
+
+```bash
+go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64,arm64 --out cmd/fmos/rsrc --product-version 0.1.6 --file-version 0.1.6
+```
+
+- `winres/winres.json` holds the details and the list of icon sizes.
+- `go run winres/make-icon.go` draws the icon in every size.
+- `docs/icon.png`, the website's icon, is a copy of `winres/icon96.png`.
+- The release scripts stop if the version in the details is not the release's.
+- These details are only text. Windows still says "unknown publisher" until
+  releases are signed.
 
 ## Updates
 

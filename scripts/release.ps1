@@ -98,6 +98,14 @@ function Invoke-Release {
         }
     }
 
+    # Check 4: the file details Windows shows have the release version.
+    foreach ($file in 'fmos-x64.exe', 'fmos-arm64.exe') {
+        $details = (Get-Item "$outFull\$file").VersionInfo.ProductVersion
+        if ("$details".Trim() -ne $Version) {
+            throw "Stopped: the file details in $file are for version `"$details`", not $Version. Update them (`"Icon and file details`" in .claude/docs/releases.md), commit, delete $out, and run this again."
+        }
+    }
+
     $notes = "## What's new in FMOS $Version`n`n" +
         "- (Write a few short, plain-English lines. FMOS links to them from its Updates screen.)`n"
     [System.IO.File]::WriteAllText("$outFull\notes.md", $notes, $utf8)
