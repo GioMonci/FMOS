@@ -8,6 +8,14 @@ Windows first: build and verify each feature on Windows before porting it.
 Check an item off only after it has been verified on a real machine or VM;
 then move the step to `done.md` with a short summary.
 
+## The plan from here
+
+1. Test steps 20 to 24 on the Windows work PC at home.
+2. On the same PC, check that the icon shows and that the file details name
+   GioMonci (step 32).
+3. When all of that is checked, release 0.1.6.
+4. Then build the Gaming menu for Windows (step 33), for 0.1.7.
+
 ## Open questions
 
 - [ ] Code signing: unsigned downloads trigger a Windows SmartScreen warning.
@@ -39,7 +47,14 @@ on Windows at all. None of this can be checked on the Mac. Use a fresh
 - [ ] Step 23, Devices on your network: with a cable, or on a busier network.
 - [ ] Step 24, What is using the network: during a game or call. In Resource
   Monitor's Network tab, "Total (B/sec)" is the real column name.
-- [ ] Step 32, the icon and file details: see step 32.
+- [ ] Step 32, the icon: it shows on the desktop, in File Explorer, and on a
+  shortcut.
+- [ ] Step 32, GioMonci as the author: right-click the program > Properties >
+  Details shows it in the copyright line, and pointing at the file in File
+  Explorer shows it as the company. The Administrator and SmartScreen warnings
+  still say "unknown publisher". That is expected until releases are signed.
+- [ ] For step 33, while at that PC: run its two read-only commands and keep
+  the output.
 
 ## Check at the next release
 
@@ -299,6 +314,86 @@ Built (waiting for a check on Windows):
   opening (screenshot). Not yet run: a game or call running (UDP counts),
   a standard (non-admin) account opening Resource Monitor, and whether the
   "Total (B/sec)" column name matches Resource Monitor's Network tab.
+
+## Version 0.1.7: Gaming (Windows)
+
+### 33. [ ] Gaming menu: check and optimize settings for gaming
+
+Do not start until 0.1.6 is released.
+
+Why: the owner saw that Ethernet adapters and USB ports can go into
+power-saving modes that may cause lag, and wants one place in FMOS to look at
+such settings, change them, or learn how to change them by hand.
+
+A new main menu section, **Gaming**, Windows only for now ("Not available on
+... yet" elsewhere):
+
+- **Check gaming settings** (read-only): each setting, what it is now, what
+  FMOS recommends, and why.
+- **Optimize for gaming**: tick what to change, then the review screen and
+  **Y**. Needs Administrator. Save the old values before changing anything,
+  and read each setting again afterwards to confirm it changed.
+- **Undo gaming changes**: puts the saved values back.
+- **Step-by-step instructions**, with what to click and what to pick, for
+  anything FMOS cannot change safely or this PC does not offer.
+
+Ethernet adapter settings (Device Manager > Network adapters > the adapter >
+Advanced). The owner's adapter lists all of these; other adapters have fewer
+or use other names:
+
+| Setting | What it does | Recommendation |
+| --- | --- | --- |
+| Energy-Efficient Ethernet | Lets the link rest when idle to save power | Turn off |
+| Advanced EEE | More of the same power saving | Turn off |
+| Green Ethernet | Saves power based on the cable and link | Turn off |
+| Gigabit Lite | Realtek power saving on gigabit links | Turn off |
+| EEE Max Support Speed | Fastest link speed that may use EEE | Leave; no effect with EEE off |
+| ARP Offload, NS Offload | Answers simple network requests while asleep | Leave on |
+| Flow Control | Pauses traffic when a device cannot keep up | Leave at default |
+| Interrupt Moderation | Groups packets so the processor is interrupted less | Leave on |
+| IPv4 Checksum Offload | The adapter checks packets, not the processor | Leave on |
+| Large Send Offload v2 (IPv4, IPv6) | The adapter splits large sends | Leave on |
+| Jumbo Frame | Larger packets, which need support on the whole network | Leave off |
+| Network Address | Replaces the adapter's MAC address | Leave empty |
+
+- FMOS changes only the four "Turn off" settings.
+- Read with `Get-NetAdapterAdvancedProperty`, change with
+  `Set-NetAdapterAdvancedProperty`. Match on `RegistryKeyword`, not on the
+  display name, which depends on the driver and language. Only offer settings
+  this adapter has, and only values its driver lists as valid.
+- Changing one restarts the adapter, so the internet drops for a few seconds.
+  The review screen must say so.
+
+USB sleep (USB selective suspend):
+
+- It is a Windows power plan setting that lets idle USB devices sleep. Turning
+  it off can help when a mouse, headset, or controller cuts out or is slow to
+  wake.
+- Change it with `powercfg` for the current power plan, and only for "plugged
+  in", so laptops keep their battery life. Some PCs hide this setting; then
+  show the instructions.
+
+Also check, with instructions first (decide later whether FMOS changes them):
+
+- Monitor refresh rate: a 144 Hz monitor left at 60 Hz is common, and fixing
+  it is easier to notice than anything above.
+- Windows power mode, and Game Mode.
+
+Rules:
+
+- Be honest about the effect. The power-saving settings mostly help with
+  dropouts and random spikes on adapters or routers that handle them badly;
+  most people will not feel a difference, and none of them raise FPS.
+- Never turn off security features or Windows services, and no registry
+  "FPS boost" packs.
+
+Before building, get the real names and values from the owner's PC with these
+read-only PowerShell commands. Never commit the output:
+
+```powershell
+Get-NetAdapter -Physical | Get-NetAdapterAdvancedProperty | Format-Table DisplayName, DisplayValue, RegistryKeyword, RegistryValue -AutoSize
+powercfg /query SCHEME_CURRENT 2a737441-1930-4402-8d77-b2bebba308a3
+```
 
 ## Phase 6: macOS and Debian-based Linux
 
