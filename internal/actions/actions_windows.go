@@ -152,6 +152,8 @@ func all() []Action {
 				Args:    []string{"/all"},
 			}},
 		},
+		latencyCheckEntry(),
+		speedTestEntry(),
 		networkDevicesEntry(),
 		networkUsageEntry(),
 		resourceMonitorEntry(),

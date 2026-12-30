@@ -69,6 +69,10 @@ type Step struct {
 	KeepGoing bool
 	Label     string // short name for a long command, such as "PowerShell: Get-PhysicalDisk (read-only script)"
 	Findings  []Finding
+	// Explain, for a step whose output is its result, turns that output into
+	// the plain-English lines shown under it. It is only called when the
+	// program finished.
+	Explain func(output []string) []string
 }
 
 // Finding is a sentence a program prints to say what it found, and what that

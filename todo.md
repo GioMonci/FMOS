@@ -23,6 +23,24 @@ then move the step to `done.md` with a short summary.
   already handed out only gain this protection once they update to a version
   that checks signatures.
 
+## Test on the Windows work PC at home (before releasing 0.1.6)
+
+Steps 20 to 24 are built, but only lightly tested or, for step 22, not yet run
+on Windows at all. None of this can be checked on the Mac. Use a fresh
+`build/dev/fmos-x64.exe`. Each step's "Not yet run" notes have the details.
+
+- [ ] Step 20, Monitor PC: restart as Administrator from its review screen,
+  then a long or overnight recording. The PC stays awake, and the results
+  make sense.
+- [ ] Step 21, Connection overview: with a network cable, and with Location
+  turned off.
+- [ ] Step 22, Why am I lagging? and Internet speed test: see step 22 for the
+  list. This one is new, so test it first.
+- [ ] Step 23, Devices on your network: with a cable, or on a busier network.
+- [ ] Step 24, What is using the network: during a game or call. In Resource
+  Monitor's Network tab, "Total (B/sec)" is the real column name.
+- [ ] Step 32, the icon and file details: see step 32.
+
 ## Check at the next release
 
 - [ ] After publishing 0.1.6, run the real 0.1.5 download: its Updates screen
@@ -207,6 +225,29 @@ Built (waiting for a check on Windows):
 - Windows has no built-in speed test. If the user agrees, offer the official
   Ookla Speedtest CLI through winget, and mention that it has its own license
   to accept. Otherwise, open a speed test website.
+
+Decided 2026-12-30: 0.1.6 only opens a website (fast.com), so there is nothing
+to install and no license to accept. The Ookla CLI can come later.
+
+Built (waiting for a check on Windows):
+
+- Network > Why am I lagging? (read-only, no admin): one fixed PowerShell
+  script pings the router and 1.1.1.1 (or 8.8.8.8) in turn, 20 times each,
+  with .NET's Ping, so the Windows language does not matter. It takes about
+  10 seconds, or up to a minute when nothing answers.
+- The script only prints facts. `explainLatency` in
+  `internal/actions/latency.go` works out the averages and the advice, through
+  the new `Explain` field of a step, and its text is in the log too.
+- The internet result decides whether there is a problem, because many
+  routers answer pings slowly or never. Then the router's result decides
+  whether to blame the Wi-Fi or cable, or something past the router.
+- Network > Internet speed test is a link entry that opens fast.com.
+- Tested on the Mac: the advice for 18 made-up situations, and the real
+  screens and log with made-up pings. The PowerShell script has never run.
+- To check on Windows: the script runs without errors; the numbers are close
+  to `ping 1.1.1.1` and to pinging the router; "Connection:" says Wi-Fi or
+  network cable correctly; Esc stops it; Wi-Fi turned off; the router on but
+  its internet unplugged; a VPN; and fast.com opens in the browser.
 
 ### 23. [ ] Devices on the local network
 

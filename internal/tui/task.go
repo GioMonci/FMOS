@@ -83,6 +83,13 @@ func (m model) startAction(action actions.Action) (tea.Model, tea.Cmd) {
 			result := runner.Run(runCtx, step.Command(), func(line string, replacesLast bool) {
 				t.events <- outputLineMsg{text: line, replacesLast: replacesLast}
 			})
+			if step.Explain != nil && result.Outcome == runner.Finished {
+				// The explanation joins the output, so it is in the log too.
+				for _, line := range step.Explain(result.Output) {
+					result.Output = append(result.Output, line)
+					t.events <- outputLineMsg{text: line}
+				}
+			}
 			t.events <- stepDoneMsg(result)
 			if !action.ContinueAfter(step, result) {
 				break

@@ -27,7 +27,7 @@ Menu sections: **OS Repair** (DISM/SFC scan and fix, drive health, CHKDSK
 scan), **Tools** (install and update apps with winget, Store app updates, the
 Windows Update and optional updates, driver checks, the graphics card app,
 Microsoft Defender status and scans, Monitor PC), **Network** (connection overview, network details, devices on the
-network, programs using it, Resource Monitor; later speed), **Logs** (open the logs
+network, programs using it, Resource Monitor, a lag check, a link to a speed test), **Logs** (open the logs
 folder, delete old logs), **Updates** (check for and install a newer FMOS),
 **Mascot** (pick the mascot, turn the intro on or off).
 
@@ -68,6 +68,9 @@ list of structs, not a plugin system.
   which work in every Windows language), what they mean, and whether that
   is good. FMOS uses them for the overall verdict
   (`AllGood` / `NotAllGood`). Output FMOS cannot explain is never called good.
+- A step whose output is its result can have an `Explain` function instead. It
+  turns the finished program's output into plain-English lines, which are added
+  to the output on screen and in the log (`latency.go`).
 - A read-only action runs every step. A system-changing action stops at the
   first step without a good result (`ContinueAfter`), because later steps
   depend on it, unless that step is marked `KeepGoing` (a virus definitions
